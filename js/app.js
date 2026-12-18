@@ -6,6 +6,7 @@ import * as N from './nutriments.js';
 import * as D from './documents.js';
 import * as R from './routine.js';
 import { aujourdhui } from './calc.js';
+import { suivreMisesAJour } from './maj.js';
 import { choisirJour, vueAccueil } from './ecrans/accueil.js';
 import { fenetreActivite, fenetreDate } from './ecrans/activites.js';
 import { fenetreBlessure, fenetrePointBlessure, fenetreReposPasse, fenetreReprise, vueBlessure } from './ecrans/blessures.js';
@@ -388,6 +389,4 @@ async function lancer() {
 }
 lancer();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+if (location.protocol === 'https:') suivreMisesAJour();

@@ -17,6 +17,35 @@
   <div id="couche" class="couche" hidden></div>
   <div id="toast" class="toast" hidden></div>
   <div id="alerte" class="alerte-ecriture" role="alert" hidden><span><strong>Enregistrement refusé.</strong> La mémoire de l'appareil est pleine : exporte maintenant, sans fermer l'appli.</span><button class="btn btn-petit">Exporter</button></div>
+  <script>
+    // Secours : si l'appli ne démarre pas, jamais d'écran blanc. Les données ne sont pas touchées.
+    (function () {
+      var app = document.getElementById('app');
+      var vide = function () { return !app.firstChild; };
+      function message() {
+        if (!vide()) return;
+        app.innerHTML = '<header class="bandeau-tete"><div class="bandeau-ligne"><div class="bandeau-titre"><h1>Panakeia</h1></div></div></header><div class="carte-texte"><p class="graphe-titre">L\'appli n\'arrive pas à démarrer</p><p>Tes données sont toujours là. Ferme complètement l\'appli et rouvre-la, ou réessaie avec du réseau. Ne vide pas les données du site.</p></div><button class="btn btn-principal btn-large">Réessayer</button>';
+        app.querySelector('button').onclick = function () { reparer(true); };
+      }
+      // Reprend une copie neuve des fichiers, seulement si le réseau répond.
+      function reparer(force) {
+        try { if (!force && sessionStorage.getItem('panakeia-secours')) return message(); sessionStorage.setItem('panakeia-secours', '1'); } catch (e) { if (!force) return message(); }
+        fetch('sw.js?secours', { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw r;
+          return caches.keys();
+        }).then(function (l) {
+          return Promise.all(l.filter(function (k) { return k.indexOf('panakeia-') === 0; }).map(function (k) { return caches.delete(k); }));
+        }).then(function () {
+          // Le cache du navigateur peut aussi garder d'anciens fichiers : on redemande chacun.
+          return Promise.all(performance.getEntriesByType('resource').filter(function (r) { return r.name.indexOf(location.origin) === 0 && /\.(js|css)$/.test(r.name); }).map(function (r) { return fetch(r.name, { cache: 'reload' }); }));
+        }).then(function () { location.reload(); }).catch(function () { if (force) location.reload(); else message(); });
+      }
+      var panne = function () { if (vide()) reparer(false); };
+      window.addEventListener('error', panne, true);
+      window.addEventListener('unhandledrejection', panne);
+      setTimeout(message, 10000);
+    })();
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

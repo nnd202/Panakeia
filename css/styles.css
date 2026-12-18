@@ -1126,13 +1126,6 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .porte-texte strong { font-size: 14px; font-weight: 600; }
 .porte-texte small { font-size: 11.5px; color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Panakeia à l'olivier : elle occupe ce qui reste au pied de l'écran, entière, sans jamais gêner la lecture */
-#app:has(> .olivier) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
-#app:has(> .olivier) > * { flex: none; }
-#app > .olivier { flex: 1 0 190px; max-height: 420px; margin: auto -14px 0; background: url('../icons/olivier.webp') right 16px bottom 0 / contain no-repeat; opacity: .62; pointer-events: none; }
-#app:has(> .olivier) > .titre-section { margin-top: 8px; }
-.portes + .olivier { margin-top: -26px; }
-
 /* Menus : lignes regroupées (carnet, réglages, salles) */
 .menu { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; margin-bottom: 10px; position: relative; z-index: 1; }
 .menu.dans-fenetre { background: var(--fond); box-shadow: none; }

@@ -141,8 +141,7 @@ export function vueAccueil() {
       ${tuile('carnet', 'carnet', 'Carnet', 'Suivis, mesures')}
       ${tuile('nutrition', 'feuille', 'Nutrition', 'Ma routine', 'verte')}
       ${tuile('salle', 'lieu', 'Salle', salle ? esc(salle.nom) : 'Fréquentation')}
-    </div>
-    <div class="olivier" aria-hidden="true"></div>`;
+    </div>`;
   caler();
 }
 
@@ -153,6 +152,5 @@ function vueBienvenue() {
     <div class="carte-texte"><p class="graphe-titre">L'appli est vide</p>
       <p>Importe l'export complet de Sport ou une sauvegarde de Panakeia. Tu verras ce que contient le fichier avant de valider, puis l'appli vérifiera que rien ne manque.</p></div>
     ${boutonImport('Importer un fichier', 'btn-principal')}
-    <button class="btn btn-large" data-action="commencer-vide">Commencer sans données</button>
-    <div class="olivier" aria-hidden="true"></div>`;
+    <button class="btn btn-large" data-action="commencer-vide">Commencer sans données</button>`;
 }

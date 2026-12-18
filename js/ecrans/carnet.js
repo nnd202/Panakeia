@@ -26,8 +26,7 @@ export function vueCarnet() {
     <div class="menu">${ligneMenu('blessures', 'pansement', 'Blessures', actives.length ? `${actives.length} en cours · ${actives.map((b) => esc(b.nom)).join(', ')}` : S.blessures().length ? 'Aucune en cours' : 'Douleurs et gênes, jour après jour')}</div>
     <h3 class="titre-section">Mesures</h3>
     <div class="menu">${ligneMenu('mensurations', 'regle', 'Mensurations', mesures.length ? `Dernière : ${dateCourte(mesures.at(-1).date)}` : 'Poids, tour de taille…')}
-      ${ligneMenu('tensions', 'coeur', 'Tension', releve ? 'Relevé en cours' : derniere ? `Dernière mesure : ${dateCourte(derniere.date)}` : 'Relevés à domicile')}</div>
-    <div class="olivier" aria-hidden="true"></div>`;
+      ${ligneMenu('tensions', 'coeur', 'Tension', releve ? 'Relevé en cours' : derniere ? `Dernière mesure : ${dateCourte(derniere.date)}` : 'Relevés à domicile')}</div>`;
   window.scrollTo(0, 0);
 }
 

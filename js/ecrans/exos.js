@@ -47,14 +47,6 @@ export function nouvelleIdee() {
   fenetreModeleExo(cxIdee(idee), idee, null);
 }
 
-export function carteIdees() {
-  const { liste, notes } = S.idees();
-  return `<button class="carte-idees" data-action="idees">
-    <span class="icone-idees">${I.ampoule}</span>
-    <span class="texte-idees"><strong>Mes exos</strong><small>${liste.length || notes.length ? [liste.length ? `${liste.length} exo${liste.length > 1 ? 's' : ''}` : '', notes.length ? `${notes.length} note${notes.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') : 'Tes exercices à piocher'}</small></span>
-    <span class="chevron-droit">${I.droite}</span>
-  </button>`;
-}
 
 function resumeIdee(i) {
   const n = i.exos.length;

@@ -3,44 +3,44 @@ import * as S from '../store.js';
 import * as X from '../export.js';
 import { aujourdhui, dateCourte, kg } from '../calc.js';
 import { COULEURS_SPLITS } from '../couleurs.js';
+import { tuile } from '../ecrans/accueil.js';
 import { corpsPendant } from '../ecrans/corps.js';
 import { STATUTS, texteNbSeances } from '../ecrans/programme.js';
 import { I } from '../icones.js';
-import { U, aller, app, couche, esc, fermer, flottant, ouvrirFenetre, partagerFichier, toast } from '../ui.js';
+import { actions, aller, app, couche, esc, fermer, flottant, ouvrirFenetre, partagerFichier, toast } from '../ui.js';
 
 export function vueProgrammes() {
   flottant.innerHTML = '';
   const tous = S.get().programmes;
-  const groupe = (statut) => tous.filter((p) => p.statut === statut);
   const carte = (p) => {
-    const b = S.bilanProgramme(p);
-    const dates = p.debut ? `${dateCourte(p.debut)}${p.fin ? ` → ${dateCourte(p.fin)}` : ''}` : 'Pas encore commencé';
-    return `<li><button class="split ligne-prog" data-action="programme" data-id="${p.id}" data-depuis="gestion" style="--c:var(--b)">
-      <span class="split-texte"><strong>${esc(p.nom)}</strong><small>${dates} · ${p.splits.length} split${p.splits.length > 1 ? 's' : ''}${texteNbSeances(p) ? ` · ${texteNbSeances(p)}` : ''}</small></span>
+    const faits = texteNbSeances(p);
+    const splits = `${p.splits.length} split${p.splits.length > 1 ? 's' : ''}`;
+    const dates = p.debut ? (p.fin ? `${dateCourte(p.debut)} → ${dateCourte(p.fin)}` : `depuis le ${dateCourte(p.debut)}`) : '';
+    const infos = { 'en-cours': ['Suivre', faits, dates], preparation: ['Continuer', splits], termine: ['Revoir', faits, dates] }[p.statut];
+    return `<li><button class="carte-programme ${p.statut}" data-action="${p.statut === 'preparation' ? 'programme' : 'ouvrir-programme'}" data-id="${p.id}">
+      <span class="cp-texte"><strong>${esc(p.nom)}</strong><small>${infos.filter(Boolean).join(' · ')}</small></span>
       <span class="chevron-droit">${I.droite}</span>
     </button></li>`;
   };
-  const section = (statut) => (groupe(statut).length ? `<h3 class="titre-section">${STATUTS[statut]}</h3><ul class="pool">${groupe(statut).map(carte).join('')}</ul>` : '');
+  const section = (statut, titre, tri = (l) => l) => { const l = tri(tous.filter((p) => p.statut === statut)); return l.length ? `<h3 class="titre-section">${titre}</h3><ul class="liste-programmes">${l.map(carte).join('')}</ul>` : ''; };
+  const { liste, notes } = S.idees();
+  const exos = [liste.length && `${liste.length} exo${liste.length > 1 ? 's' : ''}`, notes.length && `${notes.length} note${notes.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
   app.innerHTML = `
     <header class="bandeau-tete">
       <div class="bandeau-ligne">
         <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
-        <div class="bandeau-titre"><small>Configuration</small><h1>Gérer les programmes</h1></div>
+        <div class="bandeau-titre"><small>Préparer, suivre, revoir</small><h1>Programmes</h1></div>
       </div>
     </header>
-    ${section('en-cours')}${section('preparation')}${section('termine')}
+    ${section('en-cours', 'En cours')}
+    ${section('preparation', 'En préparation')}
     <button class="ajout" data-action="nouveau-programme">${I.plus} Nouveau programme</button>
-    <h3 class="titre-section">Muscles</h3>
-    <ul class="pool"><li><button class="split ligne-prog" data-action="gerer-muscles" style="--c:var(--b)">
-      <span class="split-texte"><strong>Liste des muscles</strong><small>${S.muscles().length} muscles · ajouter, renommer, réordonner, supprimer</small></span>
-      <span class="chevron-droit">${I.droite}</span>
-    </button></li></ul>
-    <h3 class="titre-section">Mes salles</h3>
-    <ul class="pool">${S.salles().map((x) => { const n = S.seancesSalle(x.cle); const act = S.salleActive()?.id === x.id; return `<li><button class="split ligne-prog ${act ? '' : 'salle-close'}" data-action="voir-salle" data-id="${x.id}" style="--c:var(--b)">
-      <span class="split-texte"><strong>${esc(x.nom)}${act ? ' <small class="badge-active">active</small>' : ''}</strong><small>${n ? `${n} séance${n > 1 ? 's' : ''} notée${n > 1 ? 's' : ''}` : 'pas encore de séance notée'}${act ? '' : ' · close'}</small></span>
-      <span class="chevron-droit">${I.droite}</span>
-    </button></li>`; }).join('')}</ul>
-    <button class="ajout" data-action="nouvelle-salle">${I.plus} Ajouter une salle</button>`;
+    ${section('termine', 'Terminés', (l) => l.sort((x, y) => (y.fin || '').localeCompare(x.fin || '')))}
+    <h3 class="titre-section">Pour construire</h3>
+    <div class="portes">
+      ${tuile('idees', 'ampoule', 'Mes exos', exos || 'Tes exercices à piocher')}
+      ${tuile('gerer-muscles', 'liste', 'Muscles', `${S.muscles().length} dans la liste`)}
+    </div>`;
   window.scrollTo(0, 0);
 }
 
@@ -59,7 +59,7 @@ export function vueProgramme(p) {
         <span>${p.debut ? `${dateCourte(p.debut)}${p.fin ? ` → ${dateCourte(p.fin)}` : ''}` : 'Pas encore commencé'}</span>
         ${p.debut ? `<span><b>${b.seances}</b> séance${b.seances > 1 ? 's' : ''} en <b>${b.jours}</b> j</span>` : ''}
       </div>
-      ${p.statut === 'preparation' ? `<button class="btn-demarrer" data-action="basculer" data-id="${p.id}">${I.play} Démarrer ce programme</button>` : ''}
+      ${p.statut === 'preparation' ? `${actions([['ouvrir-programme', 'liste', 'Aperçu', `data-id="${p.id}"`], ['calendrier', 'calendrier', 'Calendrier', `data-id="${p.id}"`]])}<button class="btn-demarrer" data-action="basculer" data-id="${p.id}">${I.play} Démarrer ce programme</button>` : ''}
     </header>
 
     <div class="titre-ligne"><h3 class="titre-section">Splits</h3>

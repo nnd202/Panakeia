@@ -94,6 +94,24 @@ export function fenetreHeureAffluence(s, moment) {
 
 export const salleDeLaPage = () => S.salle((location.hash.match(/^#\/salle\/([^/]+)$/) || [])[1]);
 
+/** Toutes les salles : l'active d'abord. */
+export function vueSalles() {
+  flottant.innerHTML = '';
+  const active = S.salleActive()?.id;
+  const l = S.salles().slice().sort((a, b) => (b.id === active) - (a.id === active));
+  app.innerHTML = `
+    <header class="bandeau-tete">
+      <div class="bandeau-ligne">
+        <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
+        <div class="bandeau-titre"><small>Fréquentation et adresses</small><h1>Mes salles</h1></div>
+      </div>
+    </header>
+    ${l.length ? `<div class="menu">${l.map((x) => { const n = S.seancesSalle(x.cle); return `<button class="ligne-menu ${x.id === active ? '' : 'salle-close'}" data-action="voir-salle" data-id="${x.id}">${I.lieu}<span><strong>${esc(x.nom)}${x.id === active ? ' <small class="badge-active">active</small>' : ''}</strong><small>${n ? `${n} séance${n > 1 ? 's' : ''} notée${n > 1 ? 's' : ''}` : 'pas encore de séance notée'}${x.id === active ? '' : ' · close'}</small></span><span class="chevron-droit">${I.droite}</span></button>`; }).join('')}</div>`
+      : '<p class="vide">Ajoute ta salle pour noter combien de monde il y a, et retrouver les bons créneaux.</p>'}
+    <button class="ajout" data-action="nouvelle-salle">${I.plus} Ajouter une salle</button>`;
+  window.scrollTo(0, 0);
+}
+
 export function vueSalle(sa) {
   flottant.innerHTML = '';
   const f = S.frequentation(undefined, sa.cle);
@@ -105,20 +123,20 @@ export function vueSalle(sa) {
         <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
         <div class="bandeau-titre"><small>${active ? 'Salle active' : 'Salle close'}</small><h1>${esc(sa.nom)}</h1></div>
       </div>
-      ${actions([['modifier-salle', 'crayon', 'Modifier'], ['reglages-affluence', 'reglages', 'Tranches et zone']])}
+      ${actions([...(sa.lien ? [['itineraire', 'lieu', 'Itinéraire']] : []), ['modifier-salle', 'crayon', 'Modifier'], ['reglages-affluence', 'reglages', 'Tranches'], ['mes-salles', 'liste', 'Mes salles']])}
     </header>
-    <div class="carte-texte salle-infos">
-      ${sa.lien ? `<p><a href="${esc(sa.lien)}" target="_blank" rel="noopener">${I.lieu} Ouvrir dans Google Maps</a></p>` : '<p class="aide">Pas de lien Google Maps : touche Modifier pour en ajouter un.</p>'}
-      <p class="aide">${active ? 'Les encarts d\'affluence des séances et le bouton Salle de l\'accueil utilisent cette salle.' : 'Salle close : ses notes sont gardées. La réactiver reprend sa frise là où elle en était.'}</p>
-      <button class="btn ${active ? '' : 'btn-principal'} btn-large" data-action="${active ? 'clore-salle' : 'activer-salle'}" data-id="${sa.id}">${active ? 'Clore cette salle' : 'Activer cette salle'}</button>
-    </div>
     <div class="carte-graphe">
       <p class="graphe-titre">Affluence dans ta zone <small>${f.seances ? `${f.seances} séance${f.seances > 1 ? 's' : ''} sur les 6 derniers mois${f.depuis ? ` · depuis le réaménagement du ${dateNum(f.depuis)}` : ''}` : 'pas encore de séance notée'}</small></p>
       ${G.frise({ jours: f.jours, tranches: S.tranches(), debut: S.DEBUT_FRISE, fin: S.FIN_FRISE, pas: S.PAS_FRISE, maintenant: { j: (maintenant.getDay() + 6) % 7, min: maintenant.getHours() * 60 + maintenant.getMinutes() } })}
       <div class="legende-affluence">${S.tranches().map((t, n) => `<span><i style="background:${G.COULEURS_AFFLUENCE[n]}"></i>${t}</span>`).join('')}<span><i class="jamais"></i>jamais vu</span></div>
       <p class="aide">Couleur : nombre moyen de personnes, selon tes tranches. Entre ton arrivée et ton départ, l'affluence est estimée en ligne droite. Les anciennes notes en tranches comptent pour le milieu de leur tranche (approximatives). Plus une heure a été couverte par des séances, plus sa couleur est franche. Le trait marque maintenant.</p>
     </div>
-    ${f.seances || !active ? '' : '<p class="vide">Pendant une séance, compte les personnes de ta zone dans « Affluence en arrivant » (au-dessus du premier exercice) puis dans « Affluence en partant » (après le dernier) et touche Noter : l\'heure est prise avec.</p>'}`;
+    ${f.seances || !active ? '' : '<p class="vide">Pendant une séance, compte les personnes de ta zone dans « Affluence en arrivant » (au-dessus du premier exercice) puis dans « Affluence en partant » (après le dernier) et touche Noter : l\'heure est prise avec.</p>'}
+    <div class="carte-texte salle-infos">
+      ${sa.lien ? '' : '<p class="aide">Pas de lien Google Maps : touche Modifier pour en ajouter un.</p>'}
+      <p class="aide">${active ? 'Les encarts d\'affluence des séances utilisent cette salle, et « Salle » sur l\'accueil l\'ouvre.' : 'Salle close : ses notes sont gardées. La réactiver reprend sa frise là où elle en était.'}</p>
+      <button class="btn ${active ? '' : 'btn-principal'} btn-large" data-action="${active ? 'clore-salle' : 'activer-salle'}" data-id="${sa.id}">${active ? 'Clore cette salle' : 'Activer cette salle'}</button>
+    </div>`;
   window.scrollTo(0, 0);
 }
 
@@ -159,7 +177,7 @@ export function fenetreSalle(sa, apres) {
       <h2>${sa ? 'Modifier la salle' : 'Nouvelle salle'}</h2>
       <label class="champ"><span>Nom</span><input name="nom" autocapitalize="sentences" placeholder="Basic-Fit Centre, salle du boulot…" value="${esc(sa?.nom || '')}"></label>
       <label class="champ"><span>Lien Google Maps</span><input name="lien" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…" value="${esc(sa?.lien || '')}"></label>
-      <p class="aide">Dans Google Maps, ouvre la salle → Partager → Copier le lien, puis colle-le ici. Le bouton Salle de l'accueil ouvre le lien de la salle active, pratique pour voir la fréquentation.${sa ? '' : ' La nouvelle salle devient la salle active.'}</p>
+      <p class="aide">Dans Google Maps, ouvre la salle → Partager → Copier le lien, puis colle-le ici. « Itinéraire » ouvrira ce lien, pratique aussi pour voir la fréquentation en direct.${sa ? '' : ' La nouvelle salle devient la salle active.'}</p>
       <button class="btn btn-principal btn-large">Enregistrer</button>
       ${sa ? '<div class="actions-sec"><button type="button" class="lien danger" data-f="supprimer">Supprimer cette salle</button></div>' : ''}
     </form>`, (fd) => {
@@ -177,6 +195,6 @@ export function fenetreSalle(sa, apres) {
   const sp = couche.querySelector('[data-f="supprimer"]');
   if (sp) sp.onclick = () => {
     if (!confirmerDeux(sp)) return toast('Touche encore pour supprimer (les notes restent dans les séances)');
-    S.supprimerSalle(sa.id); fermer(); toast('Salle supprimée'); aller('#/programmes');
+    S.supprimerSalle(sa.id); fermer(); toast('Salle supprimée'); aller('#/salles');
   };
 }

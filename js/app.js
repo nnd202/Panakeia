@@ -6,10 +6,11 @@ import * as N from './nutriments.js';
 import * as D from './documents.js';
 import * as R from './routine.js';
 import { aujourdhui } from './calc.js';
-import { vueAccueil } from './ecrans/accueil.js';
+import { choisirJour, vueAccueil } from './ecrans/accueil.js';
 import { fenetreActivite, fenetreDate } from './ecrans/activites.js';
 import { fenetreBlessure, fenetrePointBlessure, fenetreReposPasse, fenetreReprise, vueBlessure } from './ecrans/blessures.js';
 import { calToucherJour, vueCalendrier } from './ecrans/calendrier.js';
+import { fenetreNoter } from './ecrans/carnet.js';
 import { corpsPendant, fenetreMesure, fenetrePointCorps, fenetrePoints, fenetreRepere, fenetreTaille } from './ecrans/corps.js';
 import { ajouterAuModele, cxIdee, fenetreCategories, fenetreInfosIdee, fenetreNote, fenetreVersIdee, filtreIdees, nomIdee, nouvelleIdee, vueIdee, vueIdees } from './ecrans/exos.js';
 import { ouvrirLiens } from './ecrans/liens.js';
@@ -18,7 +19,7 @@ import { filtreNutrition, vueNutrition } from './ecrans/nutrition.js';
 import { choixCouleurSplit, fenetreBascule, vueProgramme } from './ecrans/programmes.js';
 import { fenetreAliment, fenetreChoixAliment, fenetreComplement, fenetreElement, fenetreIngredient, fenetreNomAssemblage, fenetrePerso, fenetreRiches, grammesPortion, majRiches, vueAssemblage, vueRoutine } from './ecrans/routine.js';
 import { affluenceOuverte, fenetreHeureAffluence, fenetrePointAffluence, fenetreReglagesAffluence, fenetreSalle, salleDeLaPage, valeurCompteur, vueSalle } from './ecrans/salle.js';
-import { exporterTout, fenetreSauvegarde, vueIllisible } from './ecrans/sauvegarde.js';
+import { exporterTout, revenirAvantImport, vueIllisible } from './ecrans/sauvegarde.js';
 import { actifs, active, basculerChrono, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
 import { cxSplit, fenetreModeleExo, fenetreModeleRepos, vueSplit } from './ecrans/split.js';
 import { fenetreCouloir } from './ecrans/stats.js';
@@ -43,7 +44,14 @@ app.addEventListener('click', (ev) => {
     case 'accueil': return aller('#/');
     case 'commencer-vide': S.commencerVide(); return vueAccueil();
     case 'reprendre': return aller('#/seance');
-    case 'sauvegarder': return fenetreSauvegarde();
+    case 'exporter': return exporterTout();
+    case 'annuler-import': return revenirAvantImport(el);
+    case 'reglages': return aller('#/reglages');
+    case 'jour': return choisirJour(d.date);
+    case 'noter': return fenetreNoter(d.date);
+    case 'carnet': return aller('#/carnet');
+    case 'blessures': return aller('#/sante/blessures');
+    case 'tensions': return aller('#/sante/tension');
     case 'export-structure': { const pr = S.programme(d.id); return partagerFichier(X.nomStructure(pr), X.texteStructure(pr)); }
     case 'export-donnees': { const pr = S.programme(d.id); return partagerFichier(X.nomDonnees(pr), X.texteDonnees(pr, S.seancesDe(pr.id), S.bilanProgramme(pr), S.activitesDe(pr), corpsPendant(pr))); }
     case 'couleur':
@@ -60,12 +68,9 @@ app.addEventListener('click', (ev) => {
     }
     case 'dater': { const se = S.seance(d.id); return fenetreDate(se, () => vueRecap(se)); }
     case 'programmes': return aller('#/programmes');
-    case 'salle': {
-      const sa = S.salleActive();
-      if (sa?.lien) return window.open(sa.lien, '_blank', 'noopener');
-      if (sa) return fenetreSalle(sa, route);
-      return S.salles().length ? aller('#/programmes') : fenetreSalle(null, route);
-    }
+    case 'salle': { const sa = S.salleActive(); return aller(sa ? `#/salle/${sa.id}` : '#/salles'); }
+    case 'mes-salles': return aller('#/salles');
+    case 'itineraire': { const sa = salleDeLaPage(); return sa?.lien && window.open(sa.lien, '_blank', 'noopener'); }
     case 'voir-salle': return aller(`#/salle/${d.id}`);
     case 'nouvelle-salle': return fenetreSalle(null);
     case 'modifier-salle': { const sa = salleDeLaPage(); return sa && fenetreSalle(sa, () => vueSalle(S.salle(sa.id))); }
@@ -97,7 +102,6 @@ app.addEventListener('click', (ev) => {
       return aller(`#/p/${pr.id}`);
     }
     case 'mensurations': return aller('#/corps');
-    case 'onglet-sante': return remplacer(d.o === 'mesures' ? '#/corps' : `#/sante/${d.o}`);
     case 'commencer-releve': return commencerReleve(d.quand);
     case 'mesurer-bloc': { const r = S.releveEnCours(); return r && mesurerBloc(r, r.blocs.find((b) => b.date === d.date && b.moment === d.moment)); }
     case 'prolonger-releve': { const r = S.releve(d.id); if (S.prolongerReleve(r)) toast('Relevé prolongé d\'un jour'); return vueTension(); }
@@ -338,6 +342,15 @@ app.addEventListener('click', (ev) => {
     case 'terminer': return fenetreFin(s);
     case 'annuler-edition': { const pid = s.programmeId, id = s.id; S.annulerEdition(s); toast('Modifications annulées'); void pid; return aller(`#/recap/${id}`); }
   }
+});
+
+// Réglages à bascule
+app.addEventListener('change', (ev) => {
+  const c = ev.target.closest('[data-reglage]');
+  if (!c) return;
+  S.get().reglages[c.dataset.reglage] = c.checked;
+  S.enregistrer();
+  if (c.dataset.reglage === 'antiVeille' && c.checked && !('wakeLock' in navigator)) toast("Ce navigateur ne peut pas garder l'écran allumé");
 });
 
 flottant.addEventListener('click', (ev) => {

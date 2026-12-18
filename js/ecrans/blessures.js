@@ -197,14 +197,14 @@ const pucesIntensite = (v) => `<div class="choix intensites" data-groupe>
   </div>
   <p class="aide intensite-aide"><span>0 aucune douleur</span><span>10 insupportable</span></p>`;
 
-export function fenetreBlessure(b) {
+export function fenetreBlessure(b, jour = aujourdhui()) {
   const nouveau = !b;
   ouvrirFenetre(`
     <form>
       <h2>${nouveau ? 'Nouveau suivi' : 'Modifier le suivi'}</h2>
       <label class="champ"><span>Quoi ?</span><input name="nom" autocomplete="off" autocapitalize="sentences" value="${esc(b?.nom || '')}" placeholder="Épaule droite, genou gauche, lombaires…" required></label>
-      ${nouveau ? `<p class="titre-choix">Intensité aujourd'hui</p>${pucesIntensite(null)}
-        <label class="champ"><span>Depuis le</span><input type="date" name="date" value="${aujourdhui()}" max="${aujourdhui()}"></label>` : ''}
+      ${nouveau ? `<p class="titre-choix">Intensité${jour === aujourdhui() ? " aujourd'hui" : ` le ${dateCourte(jour)}`}</p>${pucesIntensite(null)}
+        <label class="champ"><span>Depuis le</span><input type="date" name="date" value="${jour}" max="${aujourdhui()}"></label>` : ''}
       <label class="champ"><span>Note <small>facultatif</small></span><textarea name="note" rows="3" placeholder="Quand ça tire, ce qui soulage, ce qu'a dit le kiné…">${esc(b?.note || '')}</textarea></label>
       <button class="btn btn-principal btn-large">${nouveau ? 'Commencer le suivi' : 'Enregistrer'}</button>
     </form>`, (fd) => {
@@ -220,9 +220,9 @@ export function fenetreBlessure(b) {
   });
 }
 
-export function fenetrePointBlessure(b, point) {
+export function fenetrePointBlessure(b, point, jour = aujourdhui()) {
   const nouveau = !point;
-  const v = point || { date: aujourdhui(), heure: maintenantHM(), intensite: dernierPoint(b)?.intensite ?? null, note: '' };
+  const v = point || { date: jour, heure: jour === aujourdhui() ? maintenantHM() : '', intensite: dernierPoint(b)?.intensite ?? null, note: '' };
   ouvrirFenetre(`
     <form>
       <h2>${esc(b.nom)}</h2>

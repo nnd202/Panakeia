@@ -30,21 +30,6 @@ export function texteNbSeances(p) {
   return `${t} séance${t > 1 ? 's' : ''}${l ? ` dont ${l} libre${l > 1 ? 's' : ''}` : ''}`;
 }
 
-export function carteProgramme(p, enAvant = false) {
-  const b = S.bilanProgramme(p);
-  const se = S.seanceEnCours();
-  const seIci = se && se.programmeId === p.id;
-  const dates = p.debut ? `${dateCourte(p.debut)}${p.fin ? ` → ${dateCourte(p.fin)}` : ''}` : 'Pas encore commencé';
-  return `<li><button class="carte-programme ${enAvant ? 'en-avant' : ''}" data-action="ouvrir-programme" data-id="${p.id}">
-    <span class="cp-texte">
-      <strong>${esc(p.nom)}</strong>
-      <small>${dates}${texteNbSeances(p) ? ` · ${texteNbSeances(p)}` : ''}${!texteNbSeances(p) && p.splits.length ? ` · ${p.splits.length} split${p.splits.length > 1 ? 's' : ''}` : ''}</small>
-      ${seIci ? `<span class="cp-encours"><i style="--c:${se.couleur}"></i>${esc(se.nom)} en cours${se.debut && !se.passee ? ` · <span data-temps-seance>${duree((Date.now() - new Date(se.debut)) / 1000)}</span>` : ''}</span>` : ''}
-    </span>
-    <span class="chevron-droit">${I.droite}</span>
-  </button></li>`;
-}
-
 // Écran d'un programme : sa vie au quotidien (séance en cours, splits, chronologie).
 export function vuePrincipale(p) {
   gererVeille();

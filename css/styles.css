@@ -559,11 +559,6 @@ button.bloc-temps .crayon svg { width: 11px; height: 11px; }
 .ligne-lien input:focus, .ligne-lien input:focus-visible { outline: none; border-color: var(--a); background: #fff; }
 .recherche input:focus-visible { outline: none; }
 
-/* Santé : onglets */
-.onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 4px 0 10px; border-radius: 13px; background: rgba(255, 255, 255, .14); }
-.onglets button { position: relative; height: 34px; border-radius: 10px; color: #fff; font-size: 13.5px; font-weight: 600; opacity: .85; }
-.onglets button.actif { background: #fff; color: var(--b); opacity: 1; }
-.pastille-onglet { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: 5px; padding: 0 4px; border-radius: 9px; background: #e08a4a; color: #fff; font-size: 10.5px; font-style: normal; vertical-align: 1px; }
 
 /* Tension */
 .ta-grand { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 8px; color: var(--texte-3); font-size: 14px; }
@@ -1063,9 +1058,95 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .bandeau-tete:not(.seance) { position: relative; overflow: hidden; }
 .bandeau-tete:not(.seance)::before { content: ""; position: absolute; z-index: 0; right: -26px; top: -34px; width: 236px; height: 250px; background: url('../icons/figure.webp') center / contain no-repeat; opacity: .2; pointer-events: none; -webkit-mask-image: linear-gradient(260deg, #000 15%, transparent 90%); mask-image: linear-gradient(260deg, #000 15%, transparent 90%); }
 .bandeau-tete:not(.seance) > * { position: relative; z-index: 1; }
-.bandeau-tete.accueil::before { opacity: .42; right: -8px; top: -12px; width: 198px; height: 210px; }
-.bandeau-tete.bienvenue { min-height: 150px; }
-.bandeau-tete.bienvenue::before { opacity: 1; top: 8px; right: 10px; width: 160px; height: 170px; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 84%); mask-image: linear-gradient(180deg, #000 60%, transparent 84%); }
+.bandeau-tete.accueil { height: calc(150px + env(safe-area-inset-top)); display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
+.bandeau-tete.accueil::before { opacity: 1; right: 8px; top: calc(7px + env(safe-area-inset-top)); width: 168px; height: 178px; -webkit-mask-image: linear-gradient(180deg, #000 48%, rgba(0,0,0,.3) 72%, transparent 80%); mask-image: linear-gradient(180deg, #000 48%, rgba(0,0,0,.3) 72%, transparent 80%); }
+.bandeau-tete.accueil .bandeau-titre { flex: none; }
+.bandeau-tete.accueil h1 { font-size: 26px; }
+.bandeau-tete.accueil .bandeau-titre small { color: #fff; }
+.accueil-boutons { display: flex; gap: 8px; }
+.bouton-tete { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 13px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: left; flex: none; }
+.bouton-tete:active { background: rgba(255,255,255,.24); }
+.bouton-tete small { display: block; color: #fff; font-size: 10.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.bouton-tete.rond { width: 44px; padding: 0; justify-content: center; }
+.bouton-tete.rond svg { stroke-width: 1.8; width: 21px; height: 21px; }
+.bouton-tete.court { font-size: 13.5px; }
+
+/* Accueil : les jours */
+.carte-jours { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 5px 5px 8px; margin-bottom: 12px; }
+.jours-semaines { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.jours-semaines::-webkit-scrollbar { display: none; }
+.jours-semaine { display: flex; flex: 0 0 100%; scroll-snap-align: start; }
+.jour { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: 12px; color: var(--texte-2); }
+.jour small { font-size: 11.5px; color: inherit; }
+.jour b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.jour.futur { color: #737b85; }
+.jour.auj { color: var(--accent); }
+.jour.choisi { background: var(--pale); color: var(--accent); }
+.jour-points { display: flex; gap: 3px; height: 7px; }
+.jour-points i, .jour-ligne > i, .cc-seance > i { display: block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.jour-points i.libre, .jour-ligne > i.libre { background: var(--texte-3); }
+.jour-points i.prevu, .jour-ligne > i.prevu { background: none; border: 1.5px solid var(--c); }
+.jour-ligne > i, .cc-seance > i { width: 10px; height: 10px; }
+.jour-tete { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 5px 0 9px; }
+.jour-tete strong { flex: 1; font-size: 14.5px; font-weight: 600; }
+.btn-noter { min-height: 38px; padding: 0 14px 0 10px; font-size: 13.5px; border-radius: 11px; box-shadow: none; }
+.btn-noter svg { width: 17px; height: 17px; }
+.jour-ligne { display: flex; align-items: center; gap: 9px; width: calc(100% - 10px); margin: 4px 5px 0; min-height: 44px; padding: 0 4px; border-top: 1px solid var(--trait); text-align: left; }
+.jour-tete + .jour-ligne { margin-top: 8px; }
+.jour-ligne strong { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jour-ligne small { flex: 1; white-space: nowrap; color: var(--texte-2); }
+.jour-ligne svg { width: 17px; height: 17px; color: var(--texte-3); }
+
+/* Accueil : le programme en cours */
+.carte-cours { display: block; width: 100%; text-align: left; padding: 16px; margin-bottom: 12px; border-radius: var(--rayon); box-shadow: var(--ombre); background: linear-gradient(120deg, color-mix(in srgb, var(--a) 21%, white), #fff 78%); }
+.cc-tete { display: flex; align-items: center; }
+.cc-tete > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cc-tete small { color: var(--texte-2); }
+.cc-tete strong { font-size: 23px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.cc-tete svg { color: var(--texte-3); }
+.cc-seance, .cc-chiffres { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--b) 17%, transparent); }
+.cc-seance { align-items: center; gap: 9px; }
+.cc-seance strong { font-size: 16px; font-weight: 600; }
+.cc-seance small { flex: 1; font-size: 13px; color: var(--texte-2); }
+.cc-seance b { font-size: 16px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.cc-barre { display: block; height: 5px; border-radius: 99px; margin-top: 11px; background: #e0ebee; overflow: hidden; }
+.cc-barre i { display: block; height: 100%; border-radius: 99px; background: var(--degrade); }
+.cc-chiffres { gap: 10px; }
+.cc-chiffres span { flex: 1 1 auto; min-width: 0; max-width: 45%; display: flex; flex-direction: column; }
+.cc-chiffres b { font-size: 19px; white-space: nowrap; }
+.cc-chiffres small { font-size: 12px; color: var(--texte-2); }
+
+/* Portes : boutons rectangulaires vers les grandes parties */
+.portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; position: relative; z-index: 1; }
+.porte { display: flex; align-items: center; gap: 9px; min-height: 66px; padding: 10px; border-radius: var(--rayon); background: var(--carte); box-shadow: var(--ombre); text-align: left; min-width: 0; }
+.porte:active, .ligne-menu:active, .carte-cours:active { filter: brightness(.98); }
+.porte-icone { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--pale-2); color: var(--accent); }
+.porte.verte .porte-icone { background: #e7f3ea; color: #3f8553; }
+.porte-texte { min-width: 0; display: flex; flex-direction: column; }
+.porte-texte strong { font-size: 14px; font-weight: 600; }
+.porte-texte small { font-size: 11.5px; color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Panakeia à l'olivier : elle occupe ce qui reste au pied de l'écran, entière, sans jamais gêner la lecture */
+#app:has(> .olivier) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
+#app:has(> .olivier) > * { flex: none; }
+#app > .olivier { flex: 1 0 190px; max-height: 420px; margin: auto -14px 0; background: url('../icons/olivier.webp') right 16px bottom 0 / contain no-repeat; opacity: .62; pointer-events: none; }
+#app:has(> .olivier) > .titre-section { margin-top: 8px; }
+.portes + .olivier { margin-top: -26px; }
+
+/* Menus : lignes regroupées (carnet, réglages, salles) */
+.menu { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; margin-bottom: 10px; position: relative; z-index: 1; }
+.menu.dans-fenetre { background: var(--fond); box-shadow: none; }
+.ligne-menu { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px 6px 14px; text-align: left; cursor: pointer; font-size: 14.5px; }
+.ligne-menu + .ligne-menu { border-top: 1px solid var(--trait); }
+.ligne-menu > svg { color: var(--accent); }
+.ligne-menu > span:not(.chevron-droit):not(.lm-bascule) { flex: 1; min-width: 0; display: flex; flex-direction: column; width: auto; height: auto; background: none; border-radius: 0; }
+.ligne-menu > .lm-texte::after { display: none; }
+.ligne-menu strong { font-weight: 600; }
+.ligne-menu small { color: var(--texte-2); font-size: 12px; }
+.ligne-menu.interrupteur input:checked + .lm-bascule { background: var(--degrade); }
+.version { margin-top: 18px; }
+.carte-programme.en-cours::before { background: var(--degrade); }
+.carte-programme.preparation::before { background: #e0a458; }
 
 /* Import : ce que contient le fichier */
 .resume-import { list-style: none; margin: 8px 0 12px; padding: 0; }

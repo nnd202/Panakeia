@@ -9,6 +9,8 @@ liens.fermerPanneau = (parPrecedent) => fermer(parPrecedent);
 
 /** Ce que plusieurs écrans partagent et modifient. */
 export const U = {
+  jour: null, // jour choisi sur l'accueil (AAAA-MM-JJ)
+  jourVu: null, // date du jour quand il a été choisi
   recapAOuvrir: null,
   derniersCouloirs: [],
   calMois: null, // « AAAA-MM » affiché
@@ -204,16 +206,17 @@ export function confirmerDeux(btn) {
 
 // --- Sauvegarde par le menu de partage ----------------------------------------------
 
+/** Partage ou télécharge un fichier. Renvoie false si l'utilisateur a refermé le menu de partage. */
 export async function partagerFichier(nom, contenu, type = 'text/plain') {
   const fichier = new File([contenu], nom, { type });
   try {
     if (navigator.canShare?.({ files: [fichier] })) {
       await navigator.share({ files: [fichier], title: nom });
       toast('Fichier partagé');
-      return;
+      return true;
     }
   } catch (e) {
-    if (e?.name === 'AbortError') return;
+    if (e?.name === 'AbortError') return false;
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(fichier);
@@ -221,6 +224,7 @@ export async function partagerFichier(nom, contenu, type = 'text/plain') {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('Fichier téléchargé');
+  return true;
 }
 
 // --- PDF : générés au toucher, partagés, jamais gardés par l'appli ----------------------

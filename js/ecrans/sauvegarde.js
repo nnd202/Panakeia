@@ -1,40 +1,35 @@
-// Écran : exporter, importer une sauvegarde (Panakeia ou Sport), revenir en arrière.
+// Exporter, importer une sauvegarde (Panakeia ou Sport), revenir en arrière.
+import { texteDernierExport } from './accueil.js';
 import * as S from '../store.js';
 import * as X from '../export.js';
 import { aujourdhui, dateCourte } from '../calc.js';
-import { vueAccueil } from '../ecrans/accueil.js';
 import { I } from '../icones.js';
 import { lireSauvegarde, resumer } from '../importer.js';
 import { route } from '../navigation.js';
 import { aller, confirmerDeux, couche, esc, fermer, ouvrirFenetre, partagerFichier, toast } from '../ui.js';
 
-const CHOIX_FICHIER = '<input type="file" accept=".txt,.json,text/plain,application/json" data-fichier hidden>';
+export const CHOIX_FICHIER = '<input type="file" accept=".txt,.json,text/plain,application/json" data-fichier hidden>';
 export const boutonImport = (texte, classe = '') => `<label class="btn btn-large fichier ${classe}">${I.article} ${texte}${CHOIX_FICHIER}</label>`;
 
-export function exporterTout() {
-  S.get().reglages.dernierExport = new Date().toISOString();
+/** Export complet en un toucher. Le fichier porte sa propre date ; elle n'est retenue ici que s'il est bien parti. */
+export async function exporterTout() {
+  const r = S.get().reglages;
+  const avant = r.dernierExport;
+  const date = new Date().toISOString();
+  r.dernierExport = date;
+  const contenu = S.contenuSauvegarde();
+  r.dernierExport = avant;
+  if (!(await partagerFichier(X.nomComplet(), contenu))) return;
+  S.get().reglages.dernierExport = date;
   S.enregistrer();
-  partagerFichier(X.nomComplet(), S.contenuSauvegarde());
-  if (!location.hash || location.hash === '#/') setTimeout(() => { if (couche.hidden) vueAccueil(); }, 400);
+  document.querySelectorAll('[data-dernier-export]').forEach((x) => { x.textContent = texteDernierExport(); });
 }
 
-export function fenetreSauvegarde() {
-  ouvrirFenetre(`
-    <h2>Sauvegarde</h2>
-    <p class="aide">L'export complet contient tout : programmes, séances, suivis, réglages. C'est lui qui sert à tout restaurer.</p>
-    <button class="btn btn-principal btn-large" data-f="exporter">${I.partage} Export complet</button>
-    <p class="titre-choix">Importer</p>
-    <p class="aide">Un export de Panakeia, ou l'export complet de Sport. Il remplace toutes les données de cet appareil ; tu vois d'abord ce qu'il contient.</p>
-    ${boutonImport('Choisir un fichier')}
-    ${S.copieDisponible() ? '<div class="actions-sec"><button class="lien" data-f="annuler-import">Revenir aux données d\'avant le dernier import</button></div>' : ''}
-    <p class="aide centre">Les exports Structure et Données d'un programme se trouvent sur sa page.</p>`);
-  couche.querySelector('[data-f="exporter"]').onclick = exporterTout;
-  const annuler = couche.querySelector('[data-f="annuler-import"]');
-  if (annuler) annuler.onclick = async () => {
-    if (!confirmerDeux(annuler)) return toast('Touche encore : les données actuelles seront remplacées');
-    if (!(await S.annulerImport())) return toast('Retour en arrière impossible');
-    fermer(); aller('#/'); toast("Données d'avant l'import remises");
-  };
+/** Remet les données d'avant le dernier import (deux touchers). */
+export async function revenirAvantImport(bouton) {
+  if (!confirmerDeux(bouton)) return toast('Touche encore : les données actuelles seront remplacées');
+  if (!(await S.annulerImport())) return toast('Retour en arrière impossible');
+  aller('#/'); toast("Données d'avant l'import remises");
 }
 
 /** Lignes « Séances 25 » d'un résumé, sans ce qui est à zéro. */
@@ -68,7 +63,7 @@ async function choisirFichier(f) {
     let fait;
     try { fait = await S.importer(lu); } catch (e) { console.error(e); return refus('Import annulé', e?.name === 'QuotaExceededError' ? "La mémoire de l'appareil est pleine." : `${e.message}.`); }
     // Les écrans ouverts avant l'import n'existent peut-être plus : on repart de l'accueil.
-    if (location.hash && location.hash !== '#/') aller('#/'); else route();
+    if (location.hash && location.hash !== '#/') { aller('#/'); await new Promise((r) => { window.addEventListener('hashchange', () => setTimeout(r), { once: true }); }); } else route();
     ouvrirFenetre(`
       <h2>Import réussi</h2>
       <p class="aide">Tout a été relu et comparé au fichier : rien ne manque.</p>

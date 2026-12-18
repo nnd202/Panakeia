@@ -11,12 +11,6 @@ import { app, esc, flottant, nombreFr, sansAccents } from '../ui.js';
 export const filtreNutrition = { famille: 'tout', q: '' };
 const texteBesoin = (b) => b.texte || `${nombreFr(b.valeur)} ${b.unite} par jour`;
 
-export function carteNutrition() {
-  return `<button class="carte-idees carte-nutrition" data-action="nutrition">
-    <span class="icone-idees">${I.feuille}</span>
-    <span class="texte-idees"><strong>Nutrition</strong><small>${N.NUTRIMENTS.length} fiches</small></span>
-  </button>`;
-}
 
 function tuileNutriment(n, classe = '') {
   const f = N.famille(n.famille);

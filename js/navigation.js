@@ -4,13 +4,15 @@ import * as N from './nutriments.js';
 import { vueAccueil } from './ecrans/accueil.js';
 import { vueBlessure, vueBlessures } from './ecrans/blessures.js';
 import { vueCalendrier } from './ecrans/calendrier.js';
+import { vueCarnet } from './ecrans/carnet.js';
 import { vueCorps } from './ecrans/corps.js';
 import { vueIdee, vueIdees } from './ecrans/exos.js';
 import { vueNutriment, vueNutrition } from './ecrans/nutrition.js';
 import { vuePrincipale } from './ecrans/programme.js';
 import { vueProgramme, vueProgrammes } from './ecrans/programmes.js';
 import { vueAssemblage, vueRoutine } from './ecrans/routine.js';
-import { vueSalle } from './ecrans/salle.js';
+import { vueReglages } from './ecrans/reglages.js';
+import { vueSalle, vueSalles } from './ecrans/salle.js';
 import { vueRecap, vueSeance } from './ecrans/seance.js';
 import { vueSplit } from './ecrans/split.js';
 import { vueStats } from './ecrans/stats.js';
@@ -29,14 +31,16 @@ const ECRANS = [
   [/^#\/programmes$/, () => true, () => vueProgrammes(), () => '#/'],
   [/^#\/programme\/([^/]+)$/, (id) => S.programme(id), vueProgramme, () => '#/programmes'],
   [/^#\/split\/([^/]+)\/([^/]+)$/, (id, sp) => S.programme(id)?.splits.find((x) => x.id === sp), (sp, id) => vueSplit(S.programme(id), sp), (id) => `#/programme/${id}`],
-  [/^#\/corps$/, () => true, () => vueCorps(), () => '#/'],
-  [/^#\/sante\/tension$/, () => true, () => vueTension(), () => '#/'],
+  [/^#\/carnet$/, () => true, () => vueCarnet(), () => '#/'],
+  [/^#\/reglages$/, () => true, () => vueReglages(), () => '#/'],
+  [/^#\/corps$/, () => true, () => vueCorps(), () => '#/carnet'],
+  [/^#\/sante\/tension$/, () => true, () => vueTension(), () => '#/carnet'],
   [/^#\/sante\/releve\/([^/]+)$/, (id) => S.releve(id), vueReleve, () => '#/sante/tension'],
-  [/^#\/sante\/blessures$/, () => true, () => vueBlessures(), () => '#/'],
+  [/^#\/sante\/blessures$/, () => true, () => vueBlessures(), () => '#/carnet'],
   [/^#\/blessure\/([^/]+)$/, (id) => S.blessure(id), vueBlessure, () => '#/sante/blessures'],
-  [/^#\/salle$/, () => S.salleActive(), vueSalle, () => '#/programmes'],
-  [/^#\/salle\/([^/]+)$/, (id) => S.salle(id), vueSalle, () => '#/programmes'],
-  [/^#\/idees$/, () => true, () => vueIdees(), () => '#/'],
+  [/^#\/salles$/, () => true, () => vueSalles(), () => '#/'],
+  [/^#\/salle\/([^/]+)$/, (id) => S.salle(id), vueSalle, () => '#/'],
+  [/^#\/idees$/, () => true, () => vueIdees(), () => '#/programmes'],
   [/^#\/idee\/([^/]+)$/, (id) => S.idee(id), vueIdee, () => '#/idees'],
   [/^#\/nutrition$/, () => true, () => vueNutrition(), () => '#/'],
   [/^#\/nutriment\/([^/]+)$/, (id) => N.nutriment(id), vueNutriment, () => '#/nutrition'],

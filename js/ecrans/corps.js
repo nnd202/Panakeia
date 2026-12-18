@@ -233,18 +233,17 @@ export function fenetrePointCorps(pt) {
   couche.querySelector('[data-f="ok"]').onclick = fermer;
 }
 
-// --- Santé : en-tête à onglets, tension, blessures ---------------------------------
+// --- Carnet : en-tête commun aux mesures, à la tension et aux blessures ---------------------------------
 
-const ONGLETS_SANTE = [['mesures', 'Mesures'], ['tension', 'Tension'], ['blessures', 'Blessures']];
+const TITRES_SANTE = { mesures: ['Poids et tours', 'Mensurations'], tension: ['Automesure à domicile', 'Tension'], blessures: ['Douleurs et gênes', 'Blessures'] };
 
-export function enteteSante(onglet, acts) {
-  const sous = { mesures: 'Poids et mensurations', tension: 'Automesure tensionnelle', blessures: 'Douleurs et blessures' }[onglet];
+export function enteteSante(sujet, acts) {
+  const [sous, titre] = TITRES_SANTE[sujet];
   return `<header class="bandeau-tete">
       <div class="bandeau-ligne">
         <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
-        <div class="bandeau-titre"><small>${sous}</small><h1>Santé</h1></div>
+        <div class="bandeau-titre"><small>${sous}</small><h1>${titre}</h1></div>
       </div>
-      <div class="onglets" role="tablist">${ONGLETS_SANTE.map(([id, n]) => `<button role="tab" aria-selected="${id === onglet}" class="${id === onglet ? 'actif' : ''}" data-action="onglet-sante" data-o="${id}">${n}${id === 'blessures' && S.blessuresActives().length ? `<i class="pastille-onglet">${S.blessuresActives().length}</i>` : ''}</button>`).join('')}</div>
       ${acts.length ? actions(acts) : ''}
     </header>`;
 }

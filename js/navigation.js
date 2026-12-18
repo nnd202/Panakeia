@@ -1,0 +1,69 @@
+// Quelle adresse ouvre quel écran.
+import * as S from './store.js';
+import * as N from './nutriments.js';
+import { vueAccueil } from './ecrans/accueil.js';
+import { vueBlessure, vueBlessures } from './ecrans/blessures.js';
+import { vueCalendrier } from './ecrans/calendrier.js';
+import { vueCorps } from './ecrans/corps.js';
+import { vueIdee, vueIdees } from './ecrans/exos.js';
+import { vueNutriment, vueNutrition } from './ecrans/nutrition.js';
+import { vuePrincipale } from './ecrans/programme.js';
+import { vueProgramme, vueProgrammes } from './ecrans/programmes.js';
+import { vueAssemblage, vueRoutine } from './ecrans/routine.js';
+import { vueSalle } from './ecrans/salle.js';
+import { vueRecap, vueSeance } from './ecrans/seance.js';
+import { vueSplit } from './ecrans/split.js';
+import { vueStats } from './ecrans/stats.js';
+import { vueReleve, vueTension } from './ecrans/tension.js';
+import { liens } from './historique.js';
+import { fermer } from './ui.js';
+
+// [adresse, ce qu'elle désigne (null si ça n'existe plus), écran, écran parent]
+const ECRANS = [
+  [/^#\/seance$/, () => S.seanceEnCours(), () => vueSeance(), () => `#/p/${S.seanceEnCours()?.programmeId}`],
+  [/^#\/edition$/, () => S.seanceEdition(), () => vueSeance(), () => `#/recap/${S.seanceEdition()?.id}`],
+  [/^#\/recap\/([^/]+)$/, (id) => S.seance(id), vueRecap, (id) => `#/p/${S.seance(id)?.programmeId}`],
+  [/^#\/p\/([^/]+)$/, (id) => S.programme(id), vuePrincipale, () => '#/'],
+  [/^#\/calendrier\/([^/]+)$/, (id) => S.programme(id), vueCalendrier, (id) => `#/p/${id}`],
+  [/^#\/stats\/([^/]+)$/, (id) => S.programme(id), vueStats, (id) => `#/p/${id}`],
+  [/^#\/programmes$/, () => true, () => vueProgrammes(), () => '#/'],
+  [/^#\/programme\/([^/]+)$/, (id) => S.programme(id), vueProgramme, () => '#/programmes'],
+  [/^#\/split\/([^/]+)\/([^/]+)$/, (id, sp) => S.programme(id)?.splits.find((x) => x.id === sp), (sp, id) => vueSplit(S.programme(id), sp), (id) => `#/programme/${id}`],
+  [/^#\/corps$/, () => true, () => vueCorps(), () => '#/'],
+  [/^#\/sante\/tension$/, () => true, () => vueTension(), () => '#/'],
+  [/^#\/sante\/releve\/([^/]+)$/, (id) => S.releve(id), vueReleve, () => '#/sante/tension'],
+  [/^#\/sante\/blessures$/, () => true, () => vueBlessures(), () => '#/'],
+  [/^#\/blessure\/([^/]+)$/, (id) => S.blessure(id), vueBlessure, () => '#/sante/blessures'],
+  [/^#\/salle$/, () => S.salleActive(), vueSalle, () => '#/programmes'],
+  [/^#\/salle\/([^/]+)$/, (id) => S.salle(id), vueSalle, () => '#/programmes'],
+  [/^#\/idees$/, () => true, () => vueIdees(), () => '#/'],
+  [/^#\/idee\/([^/]+)$/, (id) => S.idee(id), vueIdee, () => '#/idees'],
+  [/^#\/nutrition$/, () => true, () => vueNutrition(), () => '#/'],
+  [/^#\/nutriment\/([^/]+)$/, (id) => N.nutriment(id), vueNutriment, () => '#/nutrition'],
+  [/^#\/nutrition\/routine$/, () => true, () => vueRoutine(), () => '#/nutrition'],
+  [/^#\/nutrition\/assemblage\/([^/]+)$/, (id) => S.nutrition().assemblages.find((x) => x.id === id), (a) => vueAssemblage(a.id), () => '#/nutrition/routine'],
+];
+
+function trouver(h) {
+  for (const [motif, objet, vue, parent] of ECRANS) {
+    const m = h.match(motif);
+    if (m) return { objet: objet(...m.slice(1)), vue, ids: m.slice(1), parent };
+  }
+  return null;
+}
+
+export function route() {
+  fermer();
+  const e = trouver(location.hash || '#/');
+  if (e?.objet) return e.vue(e.objet, ...e.ids);
+  return vueAccueil();
+}
+
+liens.afficher = route;
+liens.existe = (h) => h === '#/' || !!trouver(h)?.objet;
+liens.parent = (h) => {
+  if (h === '#/') return null;
+  const e = trouver(h);
+  const p = e ? e.parent(...e.ids) : '#/';
+  return p !== h && liens.existe(p) ? p : '#/';
+};

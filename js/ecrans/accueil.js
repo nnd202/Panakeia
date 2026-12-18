@@ -1,6 +1,7 @@
 // Écran : accueil. Les jours et ce qu'on y a fait, le programme en cours, les portes vers le reste.
 import * as S from '../store.js';
 import { aujourdhui, bilan, dateCourte, duree, dureeSeance, kg } from '../calc.js';
+import { boutonsJour, pastilleType } from '../ecrans/quotidien.js';
 import { boutonImport } from '../ecrans/sauvegarde.js';
 import { gererVeille } from '../ecrans/seance.js';
 import { I } from '../icones.js';
@@ -67,9 +68,9 @@ function detailJour() {
     ...c.activites.map((a) => ligne('activite', a.id, '<i class="libre"></i>', a.nom, [a.heureDebut && a.heureFin && dureeHeures(a.heureDebut, a.heureFin), a.distance && `${kg(a.distance)} km`].filter(Boolean).join(' · '))),
     ...c.prevus.map((p) => ligne('ouvrir-programme', p.programme, `<i class="prevu" style="--c:${p.couleur || 'var(--texte-3)'}"></i>`, p.nom, iso === auj ? "prévu aujourd'hui" : 'prévu')),
   ];
-  return `<div class="jour-tete"><strong>${nom.charAt(0).toUpperCase()}${nom.slice(1)}</strong>
-      ${iso === auj ? '' : `<button class="lien petit" data-action="jour" data-date="${auj}">Aujourd'hui</button>`}
-      ${iso > auj ? '' : `<button class="btn btn-principal btn-noter" data-action="noter" data-date="${iso}">${I.plus} Noter</button>`}</div>
+  const titre = `${nom.charAt(0).toUpperCase()}${nom.slice(1)}`;
+  return `<div class="jour-tete">${iso === auj ? `<strong>${titre}</strong>` : `<button class="jour-titre" data-action="jour" data-date="${auj}" aria-label="${titre}, revenir à aujourd'hui"><strong>${titre}</strong><small>Revenir à aujourd'hui</small></button>`}${pastilleType(iso)}</div>
+    ${iso > auj ? '' : boutonsJour(iso)}
     ${lignes.join('')}`;
 }
 

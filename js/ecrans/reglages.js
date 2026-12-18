@@ -6,7 +6,7 @@ import { CHOIX_FICHIER } from '../ecrans/sauvegarde.js';
 import { I } from '../icones.js';
 import { app, flottant } from '../ui.js';
 
-export const VERSION = 3;
+export const VERSION = 4;
 
 export function vueReglages() {
   flottant.innerHTML = '';
@@ -21,6 +21,9 @@ export function vueReglages() {
     </header>
     <h3 class="titre-section">Séance</h3>
     <div class="menu"><label class="ligne-menu interrupteur">${I.ecran}<span class="lm-texte"><strong>Garder l'écran allumé</strong><small>Pendant une séance</small></span><input type="checkbox" data-reglage="antiVeille" ${r.antiVeille ? 'checked' : ''}><span class="lm-bascule"></span></label></div>
+    <h3 class="titre-section">Carnet</h3>
+    <div class="menu">${ligneMenu('ce-que-je-note', 'carnet', 'Ce que je note', 'Choisir les éléments proposés')}
+      ${ligneMenu('types-de-jour', 'calendrier', 'Types de jour', 'Ma semaine habituelle')}</div>
     <h3 class="titre-section">Données</h3>
     <div class="menu">${ligneMenu('exporter', 'partage', 'Exporter', `Dernier : <span data-dernier-export>${texteDernierExport()}</span>`)}
       <label class="ligne-menu fichier">${I.article}<span><strong>Importer une sauvegarde</strong><small>Panakeia ou Sport, remplace tout après vérification</small></span><span class="chevron-droit">${I.droite}</span>${CHOIX_FICHIER}</label>

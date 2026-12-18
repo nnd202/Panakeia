@@ -23,7 +23,10 @@ export async function demarrer(choisi) {
   if (brut != null) etat = JSON.parse(brut);
   canal?.addEventListener('message', async (ev) => {
     if (ev.data !== 'ecrit' || enCours || attendue != null) return;
-    etat = JSON.parse(await support.lire(CLE));
+    const avant = saisies;
+    const lu = await support.lire(CLE);
+    if (saisies !== avant || lu == null) return; // une saisie pendant la relecture : elle prime
+    etat = JSON.parse(lu);
     auChangement();
   });
 }
@@ -35,6 +38,7 @@ let auChangement = () => {};
 export const surAutreFenetre = (f) => { auChangement = f; };
 
 // Les écritures partent une par une ; si plusieurs changements arrivent pendant une écriture, seul le dernier état compte.
+let saisies = 0; // nombre d'enregistrements demandés ici
 let attendue = null;
 let enCours = null;
 let refusee = false;
@@ -45,6 +49,7 @@ let suspendu = false; // pendant un import : rien ne s'écrit avant d'avoir tout
 
 export function enregistrer() {
   if (suspendu) return;
+  saisies += 1;
   attendue = JSON.stringify(etat);
   enCours ||= vider();
 }
@@ -70,6 +75,7 @@ export function migrer() {
   migrerReleves();
   migrerAffluence();
   migrerBlessures();
+  if (etat.seances.length) salles();
 }
 
 /** Rien n'a encore été saisi ni importé. */
@@ -433,7 +439,8 @@ const MUSCLES_DEFAUT = ['Pectoraux', 'Dorsaux', 'Haut du dos', 'Trapèzes', 'Del
   'Adducteurs', 'Abducteurs', 'Mollets', 'Tibial', 'Coiffe des rotateurs'];
 
 export function muscles() {
-  if (!etat.muscles) { etat.muscles = MUSCLES_DEFAUT.map((nom) => ({ id: uid('m'), nom })); enregistrer(); }
+  // Identifiants fixes et pas d'écriture : afficher un écran ne doit jamais écrire par-dessus une autre fenêtre.
+  if (!etat.muscles) etat.muscles = MUSCLES_DEFAUT.map((nom, i) => ({ id: `m-base-${i}`, nom }));
   return etat.muscles;
 }
 export const muscle = (id) => muscles().find((m) => m.id === id);
@@ -655,6 +662,8 @@ export async function importer({ origine, exporte, etat: recu }) {
     etat = { version: 1, encours: null, reglages: { antiVeille: false }, activites: [], ...JSON.parse(JSON.stringify(recu)) };
     etat.reglages = { ...etat.reglages };
     if (dernierExport) etat.reglages.dernierExport = dernierExport; else delete etat.reglages.dernierExport;
+    // Sport ne connaît ni nuits, ni journées, ni types de jour : celles notées ici restent.
+    if (origine === 'Sport' && avant.quotidien) etat.quotidien = JSON.parse(JSON.stringify(avant.quotidien));
     if (etat.encours && !seance(etat.encours)) etat.encours = null;
     if (etat.edition && !seance(etat.edition)) delete etat.edition;
     etat.importe = { de: origine, exporte, le: new Date().toISOString() };
@@ -662,7 +671,7 @@ export async function importer({ origine, exporte, etat: recu }) {
     if (manque.length) throw new Error(`Différence avec le fichier : ${manque[0]}`);
     migrer();
     // Les rangements peuvent ajouter (point de fin d'une blessure), jamais retirer.
-    const attendu = resumer(fichier), obtenu = resumer(etat);
+    const attendu = resumer({ ...fichier, quotidien: fichier.quotidien || etat.quotidien }), obtenu = resumer(etat);
     const perdu = attendu.find((x, i) => (x.cle === 'points' ? obtenu[i].valeur < x.valeur : obtenu[i].valeur !== x.valeur));
     if (perdu) throw new Error(`Le compte n'y est pas : ${perdu.nom}`);
     if (aGarder && brutAvant != null) await support.ecrire(CLE_COPIE, brutAvant);

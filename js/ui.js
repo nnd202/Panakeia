@@ -188,9 +188,10 @@ couche.addEventListener('click', (ev) => {
   const choix = ev.target.closest('[data-choix]');
   if (choix) {
     const groupe = choix.closest('[data-groupe]');
-    groupe.querySelectorAll('[data-choix]').forEach((x) => x.classList.toggle('choisi', x === choix));
+    const retire = 'efface' in choix.dataset && choix.classList.contains('choisi'); // facultatif : un second toucher enlève
+    groupe.querySelectorAll('[data-choix]').forEach((x) => x.classList.toggle('choisi', x === choix && !retire));
     const cache = groupe.querySelector('input[type=hidden]');
-    if (cache) { cache.value = choix.dataset.choix; cache.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (cache) { cache.value = retire ? '' : choix.dataset.choix; cache.dispatchEvent(new Event('change', { bubbles: true })); }
   }
 });
 

@@ -1,0 +1,92 @@
+// Le quotidien : type de jour, nuits, journées. Aucun affichage ici.
+// etat.quotidien = {
+//   jours: { 'AAAA-MM-JJ': { type?, nuit?, journee? } }
+//     nuit : celle qui mène à ce jour { couche?, leve?, reveils? (0 à 3, 3 = « 3 ou plus »), note?, forme?, humeur? } (forme et humeur : au réveil)
+//     journee : { note?, forme?, humeur?, stress?, colere?, sortie?, cheat?, alcool?, texte? } (notes 0 à 10)
+//   semaines: [{ depuis, types: [lundi … dimanche] }] : changer la semaine type ne réécrit pas les jours passés
+//   masques: ['nuit.reveils', …] : ce que l'utilisateur ne veut pas noter
+// }
+import { aujourdhui } from './calc.js';
+import { enregistrer, get } from './store.js';
+
+export const TYPES = { bureau: 'Bureau', teletravail: 'Télétravail', conge: 'Congé', weekend: 'Week-end' };
+const SEMAINE = ['bureau', 'bureau', 'bureau', 'bureau', 'bureau', 'weekend', 'weekend'];
+
+/** Ce qui peut se noter. « echelle » : 0 à 10, avec le sens de chaque bout. */
+export const CHAMPS = {
+  nuit: [
+    { cle: 'horaires', nom: 'Couché et levé' },
+    { cle: 'reveils', nom: 'Réveils' },
+    { cle: 'note', nom: 'La nuit', echelle: ['très mauvaise', 'excellente'] },
+    { cle: 'forme', nom: 'Forme', quand: 'au réveil', echelle: ['épuisé', 'en pleine forme'] },
+    { cle: 'humeur', nom: 'Humeur', quand: 'au réveil', echelle: ['très basse', 'très bonne'] },
+  ],
+  journee: [
+    { cle: 'note', nom: 'La journée', echelle: ['très difficile', 'très bonne'] },
+    { cle: 'forme', nom: 'Forme', echelle: ['épuisé', 'en pleine forme'] },
+    { cle: 'humeur', nom: 'Humeur', echelle: ['très basse', 'très bonne'] },
+    { cle: 'stress', nom: 'Stress', echelle: ['aucun', 'très fort'] },
+    { cle: 'colere', nom: 'Colère', echelle: ['aucune', 'très forte'] },
+    { cle: 'sortie', nom: 'Sortie', fait: true },
+    { cle: 'cheat', nom: 'Cheat meal', fait: true },
+    { cle: 'alcool', nom: 'Alcool', fait: true },
+    { cle: 'texte', nom: 'Note' },
+  ],
+};
+export const REVEILS = ['Aucun', '1', '2', '3 ou plus'];
+
+export function quotidien() {
+  const q = (get().quotidien ||= {});
+  q.jours ||= {}; q.semaines ||= []; q.masques ||= [];
+  return q;
+}
+const ranger = (iso) => { const j = quotidien().jours; if (j[iso] && !Object.keys(j[iso]).length) delete j[iso]; enregistrer(); };
+
+// --- Types de jour ---
+const rang = (iso) => (new Date(`${iso}T12:00:00`).getDay() + 6) % 7;
+export function semaineType(iso = aujourdhui()) {
+  return quotidien().semaines.filter((s) => s.depuis <= iso).at(-1)?.types || SEMAINE;
+}
+export const typePrevu = (iso) => semaineType(iso)[rang(iso)];
+export const typeJour = (iso) => quotidien().jours[iso]?.type || typePrevu(iso);
+/** Un jour qui suit la semaine type n'a rien d'écrit. */
+export function definirType(iso, type) {
+  const j = quotidien().jours;
+  if (type === typePrevu(iso)) delete j[iso]?.type; else (j[iso] ||= {}).type = type;
+  ranger(iso);
+}
+/** Le premier réglage vaut aussi pour le passé ; les suivants comptent à partir d'aujourd'hui. */
+export function definirSemaine(i, type) {
+  const l = quotidien().semaines, auj = aujourdhui();
+  let s = l.at(-1);
+  if (!s || s.le !== auj) { s = { depuis: s ? auj : '', le: auj, types: [...semaineType()] }; l.push(s); }
+  s.types[i] = type;
+  enregistrer();
+}
+
+// --- Nuits et journées ---
+export const lire = (quoi, iso) => quotidien().jours[iso]?.[quoi] || null;
+/** Enregistre ce qui est rempli ; tout vide = rien de noté. Renvoie true s'il reste quelque chose. */
+export function noter(quoi, iso, valeurs) {
+  const v = Object.fromEntries(Object.entries(valeurs).filter(([, x]) => x != null && x !== '' && x !== false));
+  const j = quotidien().jours;
+  const plein = Object.keys(v).length > 0;
+  if (plein) (j[iso] ||= {})[quoi] = v; else delete j[iso]?.[quoi];
+  ranger(iso);
+  return plein;
+}
+/** Jours notés, du plus récent au plus ancien : [{ date, ...valeurs }]. */
+export const liste = (quoi) => Object.entries(quotidien().jours).filter(([, j]) => j[quoi]).map(([date, j]) => ({ date, ...j[quoi] })).sort((a, b) => b.date.localeCompare(a.date));
+
+const minutes = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+/** Minutes entre le coucher et le lever, en passant minuit si besoin ; null s'il manque une heure. */
+export const dureeNuit = (n) => (n?.couche && n?.leve ? (minutes(n.leve) - minutes(n.couche) + 1440) % 1440 || null : null);
+
+// --- Ce que je note ---
+export const visible = (quoi, cle) => !quotidien().masques.includes(`${quoi}.${cle}`);
+export function montrer(id, oui) {
+  const q = quotidien();
+  q.masques = q.masques.filter((x) => x !== id);
+  if (!oui) q.masques.push(id);
+  enregistrer();
+}

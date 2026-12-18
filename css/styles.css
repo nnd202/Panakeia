@@ -1089,10 +1089,60 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .jour-ligne > i, .cc-seance > i { width: 10px; height: 10px; }
 .jour-tete { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 5px 0 9px; }
 .jour-tete strong { flex: 1; font-size: 14.5px; font-weight: 600; }
-.btn-noter { min-height: 38px; padding: 0 14px 0 10px; font-size: 13.5px; border-radius: 11px; box-shadow: none; }
-.btn-noter svg { width: 17px; height: 17px; }
+.jour-titre { flex: 1; min-width: 0; min-height: 44px; text-align: left; display: flex; flex-direction: column; justify-content: center; }
+.jour-titre small { font-size: 11.5px; color: var(--accent); }
+.type-jour { min-height: 44px; display: flex; align-items: center; padding: 0 3px; flex: none; }
+.type-jour span { display: flex; align-items: center; gap: 6px; height: 29px; padding: 0 8px 0 10px; border-radius: 99px; border: 1.5px solid #d5e3e8; color: var(--texte-2); font-size: 12.5px; font-weight: 600; }
+.type-jour svg { width: 17px; height: 17px; }
+.type-jour svg:last-child { width: 14px; height: 14px; color: var(--texte-3); }
+.saisies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 5px 0; }
+.saisie { min-height: 60px; border-radius: 12px; background: var(--fond); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.saisie:active { filter: brightness(.96); }
+.saisie.principale { background: var(--degrade); color: #fff; }
+.saisie-icone { position: relative; display: flex; color: var(--accent); }
+.saisie.principale .saisie-icone { color: #fff; }
+.saisie-icone svg { width: 22px; height: 22px; }
+.saisie-icone i { position: absolute; left: 14px; top: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--degrade); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--fond); }
+.saisie-icone i svg { width: 10px; height: 10px; stroke-width: 3.4; }
+.saisies + .jour-ligne { margin-top: 8px; }
+
+/* Panneaux Nuit et Journée, types de jour, listes */
+.form-jour { display: flex; flex-direction: column; gap: 14px; }
+.form-jour h2, .form-jour .aide, .form-jour .titre-section { margin: 0; }
+.form-jour .titre-choix { margin: 0 0 6px; }
+.echelle .titre-choix { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.echelle .titre-choix span { font-size: 14px; color: var(--texte); }
+.echelle .titre-choix small { font-weight: 500; }
+.form-jour .intensites .puce { height: 40px; border-color: transparent; }
+.form-jour .reveils { display: grid; grid-template-columns: repeat(4, 1fr); }
+.form-jour .reveils .puce, .puce-case { min-height: 42px; padding: 0 8px; display: grid; place-items: center; border-color: transparent; }
+.puce-case { padding: 0 16px; cursor: pointer; }
+.puce-case input { position: absolute; opacity: 0; pointer-events: none; }
+.puce-case:has(:checked) { background: var(--degrade); background-origin: border-box; color: #fff; }
+.puce-case:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form-jour [data-duree]:empty { display: none; }
+.types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.type { min-height: 76px; border-radius: 14px; background: var(--fond); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.type svg { width: 25px; height: 25px; color: var(--accent); }
+.type.choisi, .type-mini.choisi { background: var(--degrade); color: #fff; }
+.type.choisi svg { color: #fff; }
+.ligne-semaine { display: flex; align-items: center; min-height: 56px; padding: 4px 8px 4px 14px; }
+.ligne-semaine + .ligne-semaine { border-top: 1px solid var(--trait); }
+.ligne-semaine strong { flex: 1; font-size: 14.5px; font-weight: 600; }
+.ligne-semaine > span { display: flex; gap: 4px; }
+.type-mini { width: 46px; height: 44px; border-radius: 11px; display: grid; place-items: center; color: var(--texte-3); }
+.type-mini svg { width: 21px; height: 21px; }
+.legende-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12.5px; color: var(--texte-2); margin: 10px 0; }
+.legende-types span { display: flex; align-items: center; gap: 5px; }
+.legende-types svg { width: 16px; height: 16px; }
+.note-jour { width: 40px; flex: none; text-align: center; color: var(--texte-3); }
+.note-jour b { font-size: 18px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.note-jour small { font-size: 10.5px; }
+.lj-type { display: inline-flex; margin: 0 8px 0 6px; color: var(--texte-3); vertical-align: -3px; }
+.lj-type svg { width: 16px; height: 16px; }
+.historique + .aide.centre { margin-top: 16px; }
+.lj-texte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; }
 .jour-ligne { display: flex; align-items: center; gap: 9px; width: calc(100% - 10px); margin: 4px 5px 0; min-height: 44px; padding: 0 4px; border-top: 1px solid var(--trait); text-align: left; }
-.jour-tete + .jour-ligne { margin-top: 8px; }
 .jour-ligne strong { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jour-ligne small { flex: 1; white-space: nowrap; color: var(--texte-2); }
 .jour-ligne svg { width: 17px; height: 17px; color: var(--texte-3); }

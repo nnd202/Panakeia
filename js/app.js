@@ -11,6 +11,8 @@ import { choisirJour, vueAccueil } from './ecrans/accueil.js';
 import { fenetreActivite, fenetreDate } from './ecrans/activites.js';
 import { fenetreBlessure, fenetrePointBlessure, fenetreReposPasse, fenetreReprise, vueBlessure } from './ecrans/blessures.js';
 import { calToucherJour, vueCalendrier } from './ecrans/calendrier.js';
+import { montrer } from './quotidien.js';
+import { choisirSemaine, fenetreJournee, fenetreNuit, fenetreType } from './ecrans/quotidien.js';
 import { fenetreNoter } from './ecrans/carnet.js';
 import { corpsPendant, fenetreMesure, fenetrePointCorps, fenetrePoints, fenetreRepere, fenetreTaille } from './ecrans/corps.js';
 import { ajouterAuModele, cxIdee, fenetreCategories, fenetreInfosIdee, fenetreNote, fenetreVersIdee, filtreIdees, nomIdee, nouvelleIdee, vueIdee, vueIdees } from './ecrans/exos.js';
@@ -49,6 +51,14 @@ app.addEventListener('click', (ev) => {
     case 'annuler-import': return revenirAvantImport(el);
     case 'reglages': return aller('#/reglages');
     case 'jour': return choisirJour(d.date);
+    case 'type-jour': return fenetreType(d.date);
+    case 'nuit': return fenetreNuit(d.date);
+    case 'journee': return fenetreJournee(d.date);
+    case 'nuits': return aller('#/nuits');
+    case 'journees': return aller('#/journees');
+    case 'ce-que-je-note': return aller('#/reglages/note');
+    case 'types-de-jour': return aller('#/reglages/semaine');
+    case 'semaine-type': return choisirSemaine(el);
     case 'noter': return fenetreNoter(d.date);
     case 'carnet': return aller('#/carnet');
     case 'blessures': return aller('#/sante/blessures');
@@ -347,6 +357,8 @@ app.addEventListener('click', (ev) => {
 
 // Réglages à bascule
 app.addEventListener('change', (ev) => {
+  const m = ev.target.closest('[data-montrer]');
+  if (m) return montrer(m.dataset.montrer, m.checked);
   const c = ev.target.closest('[data-reglage]');
   if (!c) return;
   S.get().reglages[c.dataset.reglage] = c.checked;

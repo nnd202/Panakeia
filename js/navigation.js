@@ -11,6 +11,7 @@ import { vueNutriment, vueNutrition } from './ecrans/nutrition.js';
 import { vuePrincipale } from './ecrans/programme.js';
 import { vueProgramme, vueProgrammes } from './ecrans/programmes.js';
 import { vueAssemblage, vueRoutine } from './ecrans/routine.js';
+import { vueCeQueJeNote, vueJournees, vueNuits, vueSemaineType } from './ecrans/quotidien.js';
 import { vueReglages } from './ecrans/reglages.js';
 import { vueSalle, vueSalles } from './ecrans/salle.js';
 import { vueRecap, vueSeance } from './ecrans/seance.js';
@@ -33,6 +34,10 @@ const ECRANS = [
   [/^#\/split\/([^/]+)\/([^/]+)$/, (id, sp) => S.programme(id)?.splits.find((x) => x.id === sp), (sp, id) => vueSplit(S.programme(id), sp), (id) => `#/programme/${id}`],
   [/^#\/carnet$/, () => true, () => vueCarnet(), () => '#/'],
   [/^#\/reglages$/, () => true, () => vueReglages(), () => '#/'],
+  [/^#\/reglages\/note$/, () => true, () => vueCeQueJeNote(), () => '#/reglages'],
+  [/^#\/reglages\/semaine$/, () => true, () => vueSemaineType(), () => '#/reglages'],
+  [/^#\/nuits$/, () => true, () => vueNuits(), () => '#/carnet'],
+  [/^#\/journees$/, () => true, () => vueJournees(), () => '#/carnet'],
   [/^#\/corps$/, () => true, () => vueCorps(), () => '#/carnet'],
   [/^#\/sante\/tension$/, () => true, () => vueTension(), () => '#/carnet'],
   [/^#\/sante\/releve\/([^/]+)$/, (id) => S.releve(id), vueReleve, () => '#/sante/tension'],

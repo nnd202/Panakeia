@@ -5,6 +5,7 @@ import * as X from '../export.js';
 import { aujourdhui, dateCourte } from '../calc.js';
 import { I } from '../icones.js';
 import { lireSauvegarde, resumer } from '../importer.js';
+import { liste } from '../quotidien.js';
 import { route } from '../navigation.js';
 import { aller, confirmerDeux, couche, esc, fermer, ouvrirFenetre, partagerFichier, toast } from '../ui.js';
 
@@ -55,6 +56,7 @@ async function choisirFichier(f) {
     ${se ? `<p class="aide attention-import">Une séance est en cours dans ce fichier (${esc(se.nom)}). Elle restera en cours ici.</p>` : ''}
     ${ici ? `<p class="aide attention-import">Ta séance en cours ici (${esc(ici.nom)}) sera remplacée.</p>` : ''}
     ${S.estVide() ? '' : '<p class="aide">Les données actuelles de cet appareil seront remplacées. Tu pourras revenir en arrière.</p>'}
+    ${lu.origine === 'Sport' && (liste('nuit').length || liste('journee').length) ? "<p class=\"aide\">Tes nuits, tes journées et tes types de jour notés ici sont gardés.</p>" : ''}
     <button class="btn btn-principal btn-large" data-f="ok">Importer</button>
     <div class="actions-sec"><button class="lien" data-ferme>Annuler</button></div>`);
   const ok = couche.querySelector('[data-f="ok"]');

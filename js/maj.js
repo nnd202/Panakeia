@@ -15,21 +15,25 @@ const libre = () => couche.hidden
 export async function suivreMisesAJour() {
   if (!('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;
-  let reg;
-  try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); } catch { return; }
+  let controlee = !!sw.controller; // faux à la toute première visite : rien à recharger
+  let reg = null;
   const passer = async () => {
-    if (demandee || !reg.waiting || !sw.controller || !libre()) return;
-    if (!(await ecrituresFinies()) || !libre() || !reg.waiting) return;
-    demandee = true;
-    reg.waiting.postMessage('maj');
+    if (!libre() || !(await ecrituresFinies()) || !libre()) return;
+    if (window.versionChangee) { location.reload(); return; } // déjà remplacée : cette page est encore l'ancienne
+    if (!demandee && reg?.waiting && sw.controller) { demandee = true; reg.waiting.postMessage('maj'); }
   };
-  sw.addEventListener('controllerchange', () => { if (demandee) location.reload(); });
+  sw.addEventListener('controllerchange', () => {
+    if (controlee) window.versionChangee = true;
+    controlee = true;
+    passer();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { depuis = Date.now(); reg?.update().catch(() => {}); }
+    passer();
+  });
+  try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); } catch { return; }
   const suivre = (w) => w?.addEventListener('statechange', passer);
   suivre(reg.installing);
   reg.addEventListener('updatefound', () => suivre(reg.installing));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { depuis = Date.now(); reg.update().catch(() => {}); }
-    passer();
-  });
   passer();
 }

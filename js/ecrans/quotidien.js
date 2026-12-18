@@ -1,0 +1,162 @@
+// Écrans et panneaux du quotidien : type de jour, nuit, journée, leurs listes et leurs réglages.
+import * as Q from '../quotidien.js';
+import { aujourdhui, dateCourte, dureeSeance } from '../calc.js';
+import { I } from '../icones.js';
+import { route } from '../navigation.js';
+import { ajouterJours, app, confirmerDeux, couche, esc, fermer, flottant, ouvrirFenetre, toast } from '../ui.js';
+
+const ICONES = { bureau: 'immeuble', teletravail: 'maison', conge: 'palmier', weekend: 'plante' };
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const quand = (iso) => (iso === aujourdhui() ? "aujourd'hui" : dateCourte(iso));
+/** Redessine l'écran sans le faire sauter en haut. */
+const redessiner = () => { const y = window.scrollY; route(); window.scrollTo(0, y); };
+
+// --- Carte des jours de l'accueil ---
+
+export const pastilleType = (iso) => { const t = Q.typeJour(iso); return `<button class="type-jour" data-action="type-jour" data-date="${iso}" aria-label="Type de jour : ${Q.TYPES[t]}"><span>${I[ICONES[t]]}${Q.TYPES[t]}${I.bas}</span></button>`; };
+
+export function boutonsJour(iso) {
+  const b = (action, icone, nom, fait) => `<button class="saisie" data-action="${action}" data-date="${iso}" aria-label="${nom}${fait ? ', noté' : ''}"><span class="saisie-icone">${I[icone]}${fait ? `<i>${I.check}</i>` : ''}</span>${nom}</button>`;
+  return `<div class="saisies">${b('nuit', 'lune', 'Nuit', Q.lire('nuit', iso))}${b('journee', 'soleil', 'Journée', Q.lire('journee', iso))}
+    <button class="saisie principale" data-action="noter" data-date="${iso}"><span class="saisie-icone">${I.plus}</span>Noter</button></div>`;
+}
+
+export function fenetreType(iso) {
+  const actuel = Q.typeJour(iso);
+  ouvrirFenetre(`
+    <h2>Type de jour <small>${quand(iso)}</small></h2>
+    <div class="types">${Object.entries(Q.TYPES).map(([k, nom]) => `<button class="type ${k === actuel ? 'choisi' : ''}" data-type="${k}" aria-pressed="${k === actuel}">${I[ICONES[k]]}${nom}</button>`).join('')}</div>
+    <p class="aide">Ne change que ce jour. Ta semaine habituelle se règle dans Réglages, « Types de jour ».</p>`);
+  couche.querySelectorAll('[data-type]').forEach((b) => { b.onclick = () => { Q.definirType(iso, b.dataset.type); fermer(); redessiner(); }; });
+}
+
+// --- Panneaux ---
+
+const echelle = (c, v) => `<div class="echelle"><p class="titre-choix"><span>${c.nom}</span><small>${c.echelle[0]} → ${c.echelle[1]}</small></p>
+  <div class="intensites" data-groupe role="group" aria-label="${c.nom}"><input type="hidden" name="${c.cle}" value="${v ?? ''}">${Array.from({ length: 11 }, (_, i) => `<button type="button" class="puce ${v === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${i}</button>`).join('')}</div></div>`;
+const nombre = (fd, cle) => { const x = fd.get(cle); return x == null || x === '' ? null : +x; };
+
+/** Un élément masqué dans les réglages reste montré s'il est déjà rempli ce jour-là. */
+const champsMontres = (quoi, v) => Q.CHAMPS[quoi].filter((c) => Q.visible(quoi, c.cle) || (c.cle === 'horaires' ? v.couche || v.leve : v[c.cle] != null));
+
+function finir(quoi, iso, nom, valeurs) {
+  const avant = Q.lire(quoi, iso);
+  if (!Q.noter(quoi, iso, valeurs) && !avant) return toast('Rien à enregistrer : remplis ce que tu veux');
+  fermer(); redessiner();
+  toast(Q.lire(quoi, iso) ? `${nom} notée` : `${nom} effacée`);
+}
+const pied = (existe) => `<button class="btn btn-principal btn-large">Enregistrer</button>
+  ${existe ? '<div class="actions-sec"><button type="button" class="lien danger" data-f="effacer">Effacer</button></div>' : ''}`;
+function brancherEffacer(quoi, iso, nom) {
+  const b = couche.querySelector('[data-f="effacer"]');
+  if (b) b.onclick = () => { if (!confirmerDeux(b)) return; Q.noter(quoi, iso, {}); fermer(); redessiner(); toast(`${nom} effacée`); };
+}
+
+export function fenetreNuit(iso = aujourdhui()) {
+  const existe = Q.lire('nuit', iso);
+  const v = existe || {};
+  const l = champsMontres('nuit', v);
+  const a = (cle) => l.some((c) => c.cle === cle);
+  const ech = (f) => l.filter((c) => c.echelle && !!c.quand === f).map((c) => echelle(c, v[c.cle])).join('');
+  const reveil = ech(true);
+  ouvrirFenetre(`
+    <form class="form-jour">
+      <h2>Nuit <small>${iso === aujourdhui() ? 'dernière' : `du ${dateCourte(ajouterJours(iso, -1))} au ${dateCourte(iso)}`}</small></h2>
+      ${a('horaires') ? `<div class="deux-champs">
+        <label class="champ"><span>Couché</span><input type="time" name="couche" value="${v.couche || ''}"></label>
+        <label class="champ"><span>Levé</span><input type="time" name="leve" value="${v.leve || ''}"></label></div>
+        <p class="aide" data-duree></p>` : ''}
+      ${a('reveils') ? `<div><p class="titre-choix">Réveils</p><div class="choix reveils" data-groupe><input type="hidden" name="reveils" value="${v.reveils ?? ''}">${Q.REVEILS.map((x, i) => `<button type="button" class="puce ${v.reveils === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${x}</button>`).join('')}</div></div>` : ''}
+      ${ech(false)}
+      ${reveil ? `<h3 class="titre-section">Au réveil</h3>${reveil}` : ''}
+      ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}
+      ${pied(existe)}
+    </form>`, (fd) => finir('nuit', iso, 'Nuit', {
+    couche: fd.get('couche'), leve: fd.get('leve'), reveils: nombre(fd, 'reveils'), note: nombre(fd, 'note'), forme: nombre(fd, 'forme'), humeur: nombre(fd, 'humeur'),
+  }));
+  const f = couche.querySelector('form');
+  const d = f.querySelector('[data-duree]');
+  if (d) {
+    const maj = () => { const m = Q.dureeNuit({ couche: f.couche.value, leve: f.leve.value }); d.textContent = m ? `${dureeSeance(m * 60)} au lit` : ''; };
+    f.couche.oninput = maj; f.leve.oninput = maj; maj();
+  }
+  brancherEffacer('nuit', iso, 'Nuit');
+}
+
+export function fenetreJournee(iso = aujourdhui()) {
+  const existe = Q.lire('journee', iso);
+  const v = existe || {};
+  const l = champsMontres('journee', v);
+  const faits = l.filter((c) => c.fait);
+  ouvrirFenetre(`
+    <form class="form-jour">
+      <h2>Journée <small>${quand(iso)}</small></h2>
+      ${l.filter((c) => c.echelle).map((c) => echelle(c, v[c.cle])).join('')}
+      ${faits.length ? `<div><p class="titre-choix">Ce qu'il y a eu</p><div class="choix">${faits.map((c) => `<label class="puce puce-case"><input type="checkbox" name="${c.cle}" ${v[c.cle] ? 'checked' : ''}>${c.nom}</label>`).join('')}</div></div>` : ''}
+      ${l.some((c) => c.cle === 'texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Avec le recul, c'était comment ?">${esc(v.texte || '')}</textarea></label>` : ''}
+      ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}
+      ${pied(existe)}
+    </form>`, (fd) => finir('journee', iso, 'Journée', {
+    ...Object.fromEntries(Q.CHAMPS.journee.filter((c) => c.echelle).map((c) => [c.cle, nombre(fd, c.cle)])),
+    ...Object.fromEntries(Q.CHAMPS.journee.filter((c) => c.fait).map((c) => [c.cle, fd.has(c.cle)])),
+    texte: String(fd.get('note-texte') || '').trim(),
+  }));
+  brancherEffacer('journee', iso, 'Journée');
+}
+
+// --- Listes du carnet ---
+
+const entete = (sous, titre, bouton = '') => `<header class="bandeau-tete"><div class="bandeau-ligne">
+    <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
+    <div class="bandeau-titre"><small>${sous}</small><h1>${titre}</h1></div>${bouton}</div></header>`;
+
+function vueListe(quoi, titre, sous, vide, ligne) {
+  flottant.innerHTML = '';
+  const l = Q.liste(quoi);
+  const mois = new Map();
+  l.forEach((x) => { const m = x.date.slice(0, 7); if (!mois.has(m)) mois.set(m, []); mois.get(m).push(x); });
+  app.innerHTML = `${entete(sous, titre, `<button class="bouton-tete court" data-action="${quoi}" data-date="${aujourdhui()}">${I[Q.lire(quoi, aujourdhui()) ? 'crayon' : 'plus']} Aujourd'hui</button>`)}
+    ${l.length ? [...mois].map(([m, jours]) => `<h3 class="titre-section">${new Date(`${m}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</h3>
+      <ul class="historique">${jours.map((x) => { const [principal, detail, texte] = ligne(x); return `<li><button class="ligne-histo ligne-jour" data-action="${quoi}" data-date="${x.date}">
+        <span class="note-jour">${x.note == null ? '–' : `<b>${x.note}</b><small>/10</small>`}</span>
+        <span class="histo-texte"><strong>${dateCourte(x.date)}<span class="lj-type">${I[ICONES[Q.typeJour(x.date)]]}</span>${principal}</strong>${detail ? `<small>${detail}</small>` : ''}${texte ? `<small class="exo-note lj-texte">${esc(texte)}</small>` : ''}</span>
+        <span class="chevron-droit">${I.droite}</span></button></li>`; }).join('')}</ul>`).join('')
+    : `<p class="vide">${vide}</p>`}
+    <p class="aide centre">Un jour oublié ? Choisis-le sur l'accueil pour le compléter.</p>`;
+  window.scrollTo(0, 0);
+}
+const val = (nom, x) => (x == null ? '' : `${nom} ${x}`);
+const joindre = (...l) => l.filter(Boolean).join(' · ');
+
+export const vueNuits = () => vueListe('nuit', 'Nuits', 'Sommeil et réveil', 'Aucune nuit notée. Au réveil, touche « Nuit » sur l\'accueil.', (n) => {
+  const d = Q.dureeNuit(n);
+  return [d ? dureeSeance(d * 60) : '', joindre(n.couche || n.leve ? `${n.couche || '?'} → ${n.leve || '?'}` : '', n.reveils == null ? '' : n.reveils === 0 ? 'aucun réveil' : `${n.reveils === 3 ? '3 réveils ou plus' : `${n.reveils} réveil${n.reveils > 1 ? 's' : ''}`}`, val('forme', n.forme), val('humeur', n.humeur))];
+});
+export const vueJournees = () => vueListe('journee', 'Journées', 'Le soir, avec le recul', 'Aucune journée notée. Le soir, touche « Journée » sur l\'accueil.', (j) => [
+  '', joindre(val('forme', j.forme), val('humeur', j.humeur), val('stress', j.stress), val('colère', j.colere), j.sortie && 'sortie', j.cheat && 'cheat meal', j.alcool && 'alcool'), j.texte]);
+
+// --- Réglages ---
+
+export function vueCeQueJeNote() {
+  flottant.innerHTML = '';
+  const bloc = (quoi, titre) => `<h3 class="titre-section">${titre}</h3><div class="menu">${Q.CHAMPS[quoi].map((c) => `<label class="ligne-menu interrupteur"><span class="lm-texte"><strong>${c.nom}</strong>${c.quand ? `<small>${c.quand}</small>` : ''}</span><input type="checkbox" data-montrer="${quoi}.${c.cle}" ${Q.visible(quoi, c.cle) ? 'checked' : ''}><span class="lm-bascule"></span></label>`).join('')}</div>`;
+  app.innerHTML = `${entete('Réglages', 'Ce que je note')}
+    ${bloc('nuit', 'Nuit')}${bloc('journee', 'Journée')}
+    <p class="aide centre">Masquer un élément ne supprime rien de ce qui est déjà noté.</p>`;
+  window.scrollTo(0, 0);
+}
+
+export function vueSemaineType() {
+  flottant.innerHTML = '';
+  const t = Q.semaineType();
+  app.innerHTML = `${entete('Réglages', 'Types de jour')}
+    <h3 class="titre-section">Ma semaine habituelle</h3>
+    <div class="menu">${JOURS.map((j, i) => `<div class="ligne-semaine"><strong>${j}</strong><span>${Object.entries(Q.TYPES).map(([k, nom]) => `<button class="type-mini ${t[i] === k ? 'choisi' : ''}" data-action="semaine-type" data-i="${i}" data-type="${k}" aria-label="${j} : ${nom}" aria-pressed="${t[i] === k}">${I[ICONES[k]]}</button>`).join('')}</span></div>`).join('')}</div>
+    <p class="legende-types">${Object.entries(Q.TYPES).map(([k, nom]) => `<span>${I[ICONES[k]]}${nom}</span>`).join('')}</p>
+    <p class="aide centre">Un jour différent se change sur l'accueil. Modifier cette semaine plus tard ne touchera pas les jours passés.</p>`;
+  window.scrollTo(0, 0);
+}
+export function choisirSemaine(b) {
+  Q.definirSemaine(+b.dataset.i, b.dataset.type);
+  b.parentElement.querySelectorAll('.type-mini').forEach((x) => { x.classList.toggle('choisi', x === b); x.setAttribute('aria-pressed', x === b); });
+}

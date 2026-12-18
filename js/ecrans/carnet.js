@@ -2,6 +2,7 @@
 import * as S from '../store.js';
 import { aujourdhui, dateCourte } from '../calc.js';
 import { fenetreBlessure, fenetrePointBlessure } from '../ecrans/blessures.js';
+import { liste } from '../quotidien.js';
 import { I } from '../icones.js';
 import { app, couche, esc, flottant, joursDepuis, ouvrirFenetre } from '../ui.js';
 
@@ -11,6 +12,7 @@ export const ligneMenu = (action, icone, titre, sous = '', extra = '') => `<butt
 export function vueCarnet() {
   flottant.innerHTML = '';
   const actives = S.blessuresActives();
+  const nuits = liste('nuit'), journees = liste('journee');
   const mesures = S.corps().mesures;
   const releve = S.releveEnCours();
   const derniere = S.tensions().at(-1);
@@ -22,6 +24,9 @@ export function vueCarnet() {
         <button class="bouton-tete court" data-action="noter">${I.plus} Noter</button>
       </div>
     </header>
+    <h3 class="titre-section">Quotidien</h3>
+    <div class="menu">${ligneMenu('nuits', 'lune', 'Nuits', nuits.length ? `Dernière : ${dateCourte(nuits[0].date)}` : 'Sommeil, forme au réveil')}
+      ${ligneMenu('journees', 'soleil', 'Journées', journees.length ? `Dernière : ${dateCourte(journees[0].date)}` : 'Le bilan du soir')}</div>
     <h3 class="titre-section">Suivis</h3>
     <div class="menu">${ligneMenu('blessures', 'pansement', 'Blessures', actives.length ? `${actives.length} en cours · ${actives.map((b) => esc(b.nom)).join(', ')}` : S.blessures().length ? 'Aucune en cours' : 'Douleurs et gênes, jour après jour')}</div>
     <h3 class="titre-section">Mesures</h3>

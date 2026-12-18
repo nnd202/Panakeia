@@ -43,6 +43,10 @@
       var panne = function () { if (vide()) reparer(false); };
       window.addEventListener('error', panne, true);
       window.addEventListener('unhandledrejection', panne);
+      // Une nouvelle version a pris la place pendant le chargement : on recharge, pour ne pas mélanger les deux.
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener('controllerchange', function () { window.versionChangee = true; if (vide()) location.reload(); });
+      }
       setTimeout(message, 10000);
     })();
   </script>

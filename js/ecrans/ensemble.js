@@ -9,12 +9,11 @@ import { I } from '../icones.js';
 import { U, ajouterJours, app, ecartJours, esc, flottant } from '../ui.js';
 
 // Une seule teinte, du clair au foncé : plus c'est foncé, plus la note est haute (pas forcément mieux).
-const BLEUS = ['#d8ecf1', '#a5d2dd', '#62aec3', '#2a8fb0', '#1f6175'];
-const ORANGES = ['#f6dcbc', '#ebb77d', '#da9142', '#b96f1e', '#8a4d10'];
-const FOND = '#eef2f4', FAIT = '#3f4652', LIBRE = '#a3aab3';
-const MALADIES = { malade: '#7a6cc0', convalescence: '#cdc7e8' };
-// Trois états à ne pas confondre : rien de noté (un petit point), zéro noté (une case vide cerclée), 1 à 10 (une teinte).
-const ZERO = 'zero';
+const BLEUS = ['#b9dde6', '#8ac5d4', '#52a6bf', '#2883a2', '#185a70'];
+const ORANGES = ['#f6cf9e', '#eaae69', '#d98a38', '#b2681a', '#7e440c'];
+// Chaque ligne est un rail gris. Rien de noté : on voit le rail. 0 noté : blanc. 1 à 10 : de plus en plus foncé.
+const RAIL = '#e4e9ec', PROGRAMME = '#cfe3e8', ZERO = '#fff', FOND = '#eef2f4', FAIT = '#3f4652', LIBRE = '#98a1ab', POUSSEE = '#5d9c8a';
+const MALADIES = { malade: '#7a6cc0', convalescence: '#bcb2e2' };
 const teinte = (r) => (v) => (v == null ? null : v <= 0 ? ZERO : r[Math.min(4, Math.ceil(v / 2) - 1)]);
 const bleu = teinte(BLEUS), orange = teinte(ORANGES);
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -30,61 +29,52 @@ function bornes() {
 
 /** Les lignes de la grille : une par donnée, seulement celles où il y a quelque chose dans la période. */
 function lignes(l, annee) {
-  const note = (nom, f) => ({ nom, couleurs: (j) => [bleu(f(j))].filter(Boolean) });
+  const note = (nom, f) => ({ nom, note: true, couleurs: (j) => [bleu(f(j))].filter(Boolean) });
   const fait = (nom, cle) => ({ nom, couleurs: (j) => (j.journee?.[cle] ? [FAIT] : []) });
-  const quotidien = [
-    note('Nuit', (j) => j.nuit?.note), note('Forme', (j) => E.duJour(j, 'forme')), note('Humeur', (j) => E.duJour(j, 'humeur')),
-    note('Stress', (j) => j.journee?.stress), note('Colère', (j) => j.journee?.colere), fait('Sortie', 'sortie'), fait('Cheat meal', 'cheat'), fait('Alcool', 'alcool'),
-  ];
-  const blessures = annee
-    ? Z.groupes().map((g) => ({ nom: g.nom, blessure: true, cercle: ORANGES[2], couleurs: (j) => { const v = E.intensite(j, g); return v > 0 ? [orange(v)] : []; }, repos: (j) => E.intensite(j, g) === 0 }))
-    : [{ nom: 'Blessures', blessure: true, cercle: ORANGES[2], couleurs: (j) => { const v = E.douleur(j); return v != null ? [orange(v)] : j.blessures.some((x) => x.note) ? [ZERO] : []; } }];
-  const suite = [...blessures, { nom: 'Maladies', couleurs: (j) => { const e = E.etatMaladie(j); return e ? [MALADIES[e]] : []; } }, { nom: 'Long cours', couleurs: (j) => (j.poussees.length ? ['#5d9c8a'] : []) }];
-  return [{ nom: 'Séances', couleurs: (j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)] },
-    ...[...quotidien, ...suite].filter((r) => l.some((j) => r.couleurs(j).length))];
+  const douleur = (nom, f) => ({ nom, blessure: true, couleurs: (j) => [orange(f(j))].filter(Boolean) });
+  const groupes = [
+    [note('Nuit', (j) => j.nuit?.note), note('Forme', (j) => E.duJour(j, 'forme')), note('Humeur', (j) => E.duJour(j, 'humeur')), note('Stress', (j) => j.journee?.stress), note('Colère', (j) => j.journee?.colere)],
+    [fait('Sortie', 'sortie'), fait('Cheat meal', 'cheat'), fait('Alcool', 'alcool')],
+    [...(annee ? Z.groupes().map((g) => douleur(g.nom, (j) => E.intensite(j, g))) : [douleur('Blessures', (j) => (j.blessures.length ? E.douleur(j) ?? 0 : null))]),
+      { nom: 'Maladies', couleurs: (j) => { const e = E.etatMaladie(j); return e ? [MALADIES[e]] : []; } }, { nom: 'Long cours', couleurs: (j) => (j.poussees.length ? [POUSSEE] : []) }],
+  ].map((g) => g.filter((r) => l.some((j) => r.couleurs(j).length))).filter((g) => g.length);
+  // Une petite respiration entre les familles : sport, notes, ce qu'il y a eu, santé.
+  groupes.forEach((g) => { g[0].saut = true; });
+  return [{ nom: 'Séances', couleurs: (j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)] }, ...groupes.flat()];
 }
 
-const H = 22, HAUT = 16, TETE = 15;
-/** La grille en SVG. Le jour choisi est écarté des autres et souligné. */
+const H = 22, HAUT = 17, TETE = 16, SAUT = 7;
+/** La grille en SVG : un rail par ligne, une case par jour, un liseré autour du jour choisi. */
 function grille(l, rangs, largeur, annee) {
-  const n = l.length, ecart = annee ? 3 : 4;
+  const n = l.length, ecart = annee ? 3 : 3.5, auj = aujourdhui();
   const pas = annee ? 6 : (largeur - 2 * ecart) / n;
   const i0 = l.findIndex((j) => j.date === U.ensemble.jour);
   const X = (i) => i * pas + (i0 < 0 ? 0 : i > i0 ? 2 * ecart : i === i0 ? ecart : 0);
-  const W = n * pas + 2 * ecart, bas = TETE + rangs.length * H, total = bas + 6;
-  const auj = aujourdhui(), jeu = annee ? 0.8 : 1.6, lc = pas - jeu;
+  const jeu = annee ? 0.7 : 1.6, lc = pas - jeu, W = n * pas + 2 * ecart;
+  let bas = TETE;
+  const ys = rangs.map((r) => { if (r.saut) bas += SAUT; const y = bas + (H - HAUT) / 2; bas += H; return y; });
+  // Les jours à venir n'ont pas de rail : on voit tout de suite où on en est.
+  const passes = l.filter((j) => !j.futur).length;
+  const bout = (i) => X(i) + pas - jeu / 2;
+  const programmes = S.get().programmes.filter((p) => p.debut && p.debut <= l.at(-1).date && (p.fin || auj) >= l[0].date)
+    .map((p) => [Math.max(0, ecartJours(l[0].date, p.debut)), Math.min(passes - 1, ecartJours(l[0].date, p.fin || auj))]);
+  const rails = passes ? rangs.map((r, k) => `<rect x="${-jeu / 2}" y="${ys[k]}" width="${bout(passes - 1) + jeu / 2}" height="${HAUT}" rx="3" fill="${RAIL}"/>${annee && !k ? programmes.map(([a, b]) => `<rect x="${X(a) - jeu / 2}" y="${ys[k]}" width="${bout(b) - X(a)}" height="${HAUT}" rx="3" fill="${PROGRAMME}"/>`).join('') : ''}`).join('') : '';
   const cases = rangs.map((r, k) => l.map((j, i) => {
-    const y = TETE + k * H + (H - HAUT) / 2, x = X(i);
     if (j.futur) return '';
-    const c = r.couleurs(j);
-    if (!c.length) return r.repos?.(j) ? `<rect x="${x}" y="${y + HAUT / 2 - 1}" width="${pas}" height="2" fill="#c3c9d0"/>` : annee ? '' : `<circle cx="${x + lc / 2}" cy="${y + HAUT / 2}" r="1.3" fill="#c3c9d0"/>`;
-    return c.map((f, q) => {
-      const yq = y + (q * HAUT) / c.length, h = HAUT / c.length - (c.length > 1 ? 1 : 0), e = annee ? 0.9 : 1.3;
-      return f === ZERO ? `<rect x="${x + e / 2}" y="${yq + e / 2}" width="${lc - e}" height="${h - e}" rx="${annee ? 1 : 2.5}" fill="#fff" stroke="${r.cercle || BLEUS[2]}" stroke-width="${e}"/>`
-        : `<rect x="${x}" y="${yq}" width="${lc}" height="${h}" rx="${annee ? 1 : 3}" fill="${f}"/>`;
-    }).join('');
+    const x = X(i), y = ys[k], c = r.couleurs(j);
+    if (!c.length) return annee ? '' : `<circle cx="${x + lc / 2}" cy="${y + HAUT / 2}" r="1.3" fill="#a9b2ba"/>`;
+    return c.map((f, q) => `<rect x="${x}" y="${y + 1 + (q * (HAUT - 2)) / c.length}" width="${lc}" height="${(HAUT - 2) / c.length - (c.length > 1 ? 1 : 0)}" rx="${annee ? 1 : 2.5}" fill="${f}"/>`).join('');
   }).join('')).join('');
-  const texte = (i, t, ancre) => `<text x="${X(i) + (ancre === 'end' ? lc : ancre === 'middle' ? lc / 2 : 0)}" y="10" font-size="10.5" fill="#69717c" text-anchor="${ancre}">${t}</text>`;
-  let reperes = '', fond = '';
-  if (annee) {
-    l.forEach((j, i) => {
-      if (j.date.endsWith('-01')) { reperes += texte(i, MOIS[+j.date.slice(5, 7) - 1], 'start'); fond += `<rect x="${X(i) - 0.9}" y="${TETE}" width="1" height="${bas - TETE}" fill="#d5dbe0"/>`; }
-      else if (new Date(`${j.date}T12:00:00`).getDay() === 1) fond += `<rect x="${X(i) - 0.7}" y="${TETE}" width=".6" height="${bas - TETE}" fill="#eef1f3"/>`;
-    });
-    const ia = l.findIndex((j) => j.date === auj);
-    if (ia >= 0) reperes += `<line x1="${X(ia) + pas}" x2="${X(ia) + pas}" y1="${TETE}" y2="${bas}" stroke="#3f4652" stroke-width="1" stroke-dasharray="2 2"/>`;
-    // En fond, la durée de chaque programme.
-    fond += S.get().programmes.filter((p) => p.debut && p.debut <= l.at(-1).date && (p.fin || auj) >= l[0].date).map((p) => {
-      const a = Math.max(0, ecartJours(l[0].date, p.debut)), b = Math.min(n - 1, ecartJours(l[0].date, p.fin || auj));
-      return `<rect x="${X(a)}" y="${TETE + 1}" width="${Math.max(pas, X(b) + pas - X(a) - 1.5)}" height="${H - 2}" rx="4" fill="#e9f4f5"/>`;
-    }).join('');
-  } else if (n === 7) l.forEach((j, i) => { reperes += texte(i, dateCourte(j.date, false).split(' ')[0], 'middle'); });
+  const texte = (i, t, ancre) => `<text x="${X(i) + (ancre === 'end' ? lc : ancre === 'middle' ? lc / 2 : 0)}" y="10" font-size="10.5" fill="#5f6873" text-anchor="${ancre}">${t}</text>`;
+  let reperes = '';
+  if (annee) l.forEach((j, i) => {
+    if (!j.date.endsWith('-01')) return;
+    reperes += texte(i, MOIS[+j.date.slice(5, 7) - 1], 'start') + (i ? `<rect x="${X(i) - jeu / 2 - 1}" y="${TETE}" width="2" height="${bas - TETE}" fill="#fff"/>` : '');
+  });
+  else if (n === 7) l.forEach((j, i) => { reperes += texte(i, dateCourte(j.date, false).split(' ')[0], 'middle'); });
   else [0, 7, 14, 21, 27].forEach((i) => { reperes += texte(i, i ? +l[i].date.slice(8) : jourMois(l[i].date), i === 27 ? 'end' : 'start'); });
-  // Jour choisi : un fond continu qui remplit aussi l'écart, de l'étiquette au trait du bas.
-  const marge = ecart - 0.5;
-  const choisi = i0 < 0 ? '' : `<rect x="${X(i0) - marge - jeu / 2}" y="0" width="${pas + 2 * marge}" height="${bas + 4}" rx="4" fill="#cfe6ec"/>`;
-  const trait = i0 < 0 ? '' : `<rect x="${X(i0) - marge - jeu / 2}" y="${bas + 1}" width="${pas + 2 * marge}" height="3" rx="1.5" fill="#1f7f99"/>`;
-  return { pas, X, W, svg: `<svg class="ens-svg" style="width:${W}px;height:${total}px" viewBox="0 0 ${W} ${total}" role="img" aria-label="${rangs.map((r) => esc(r.nom)).join(', ')}, jour par jour">${fond}${choisi}${cases}${reperes}${trait}</svg>` };
+  const lisere = i0 < 0 ? '' : `<rect x="${X(i0) - ecart + 0.6}" y="${TETE - 1}" width="${lc + 2 * ecart - 1.2}" height="${bas - TETE + 2}" rx="4" fill="none" stroke="#1d5566" stroke-width="1.7"/>`;
+  return { pas, X, W, svg: `<svg class="ens-svg" style="width:${W}px;height:${bas + 3}px" viewBox="0 0 ${W} ${bas + 3}" role="img" aria-label="${rangs.map((r) => esc(r.nom)).join(', ')}, jour par jour">${rails}${reperes}${cases}${lisere}</svg>` };
 }
 
 /** Tout ce qui est noté un jour. */
@@ -98,9 +88,9 @@ function lecture(j) {
   const suites = [
     ...j.seances.map((s) => ligne('recap', s.id, s.couleur || FAIT, s.nom, s.ressenti ? `ressenti ${s.ressenti}/10` : 'séance')),
     ...j.libres.map((x) => ligne('activite', x.id, LIBRE, x.nom, 'activité libre')),
-    ...j.blessures.filter((x) => !x.repos).map((x) => ligne('blessure', x.b.id, x.v ? orange(x.v) : '#fff;box-shadow:inset 0 0 0 1.5px #da9142', x.b.nom, x.note ? `${x.v}/10` : `${x.v}/10 au dernier point`)),
+    ...j.blessures.filter((x) => !x.repos).map((x) => ligne('blessure', x.b.id, x.v ? orange(x.v) : '#fff;box-shadow:inset 0 0 0 1.5px #d98a38', x.b.nom, x.note ? `${x.v}/10` : `${x.v}/10 au dernier point`)),
     ...j.maladies.map((x) => ligne('maladie', x.m.id, MALADIES[x.etat], M.nomDe(x.m), M.ETATS[x.etat].toLowerCase())),
-    ...j.poussees.map((x) => ligne('condition', x.c.id, '#5d9c8a', x.c.nom, 'poussée')),
+    ...j.poussees.map((x) => ligne('condition', x.c.id, POUSSEE, x.c.nom, 'poussée')),
   ];
   const rien = !chiffres.length && !faits.length && !suites.length && !j.journee?.texte;
   const premier = E.premiereDate(), auj = aujourdhui();
@@ -128,6 +118,9 @@ function resumeAnnee(l, an) {
     ${menu ? `<div class="menu">${menu}</div>` : ''}`;
 }
 
+/** Légende dessinée comme la grille : le même rail, les mêmes cases. */
+const rail = (l, point) => `<b class="rail">${l.map((c) => `<i style="${c ? `background:${c}` : ''}">${c || !point ? '' : '·'}</i>`).join('')}</b>`;
+
 export function vueEnsemble() {
   flottant.innerHTML = '';
   const [de, a] = bornes();
@@ -144,13 +137,13 @@ export function vueEnsemble() {
     <div class="etapes ens-periodes">${Object.entries(PERIODES).map(([k, [t]]) => `<button class="${k === e.periode ? 'choisi' : ''}" data-periode="${k}" aria-pressed="${k === e.periode}">${t}</button>`).join('')}</div>
     <div class="ens-nav"><button class="btn-icone" data-page="-1" aria-label="Période précédente" ${de <= premier ? 'disabled' : ''}>${I.retour}</button><strong>${titre}</strong><button class="btn-icone" data-page="1" aria-label="Période suivante" ${a >= auj ? 'disabled' : ''}>${I.droite}</button></div>
     <section class="carte-graphe ens-grille ${annee ? 'annee' : ''}">
-      <div class="ens-noms">${rangs.map((r) => `<span>${esc(r.nom)}</span>`).join('')}</div>
+      <div class="ens-noms">${rangs.map((r) => `<span class="${r.saut ? 'saut' : ''}">${esc(r.nom)}</span>`).join('')}</div>
       <div class="ens-zone" data-zone></div>
     </section>
+    <div class="ens-legende">${rangs.some((r) => r.note) || rangs.some((r) => r.blessure) ? `<span>${rail([null, ZERO, ...(rangs.some((r) => r.note) ? BLEUS : ORANGES)], !annee)} pas noté, 0, puis 1 à 10</span>` : ''}${rangs.some((r) => r.note) && rangs.some((r) => r.blessure) ? `<span>${rail(ORANGES)} douleur</span>` : ''}${rangs.some((r) => r.nom === 'Maladies') ? `<span>${rail([MALADIES.malade])} malade ${rail([MALADIES.convalescence])} convalescence</span>` : ''}${annee ? `<span>${rail([PROGRAMME])} programme</span>` : ''}</div>
     <section class="carte-graphe ens-jour" data-jour-lu></section>
-    <div class="ens-legende"><span>Note <i class="zero"></i> 0 &nbsp;${BLEUS.map((c) => `<i style="background:${c}"></i>`).join('')} 1 à 10</span><span><i class="rien"></i> rien de noté</span>${rangs.some((r) => r.blessure) ? `<span>Douleur ${ORANGES.map((c) => `<i style="background:${c}"></i>`).join('')} 1 à 10</span>` : ''}${rangs.some((r) => r.nom === 'Maladies') ? `<span><i style="background:${MALADIES.malade}"></i> malade <i style="background:${MALADIES.convalescence}"></i> convalescence</span>` : ''}</div>
     <div data-resume>${annee ? resumeAnnee(l, de.slice(0, 4)) : ''}</div>
-    <p class="aide">Seules les lignes où tu as noté quelque chose apparaissent. Pour une blessure, entre deux points, la dernière intensité notée est gardée.</p>`;
+    <p class="aide">Seules les lignes où tu as noté quelque chose apparaissent. Blessure : entre deux points, la dernière intensité notée est gardée.</p>`;
   const zone = app.querySelector('[data-zone]'), lu = app.querySelector('[data-jour-lu]');
   let g;
   const dessiner = (suivre) => {

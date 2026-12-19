@@ -54,7 +54,7 @@ export function vueBlessures() {
     </div>`;
   };
   app.innerHTML = `
-    ${enteteSante('blessures', [['nouveau-suivi', 'plus', 'Nouveau suivi']])}
+    ${enteteSante('blessures', [['nouveau-suivi', 'plus', 'Nouveau suivi'], ...(tout.length > 1 ? [['regrouper', 'liste', 'Regrouper']] : [])])}
     ${Z.zones().length ? `<h3 class="titre-section">Zones</h3><div class="menu">${Z.zones().map((z) => { const l = Z.suivis(z); return `<button class="ligne-menu" data-action="zone" data-id="${z.id}">${I.liste}<span><strong>${esc(z.nom)}</strong><small>${l.map((b) => esc(b.nom)).join(', ')}</small></span><span class="chevron-droit">${I.droite}</span></button>`; }).join('')}</div>` : ''}
     ${tout.length ? `
       ${actives.length ? `<h3 class="titre-section">En cours</h3>${actives.map(carte).join('')}` : '<p class="vide">Aucune douleur en cours.</p>'}
@@ -64,8 +64,7 @@ export function vueBlessures() {
           <span class="histo-texte"><strong>${esc(b.nom)}</strong><small>${dateCourte(b.debut)} → ${dateCourte(b.fin)} · ${dureeSuivi(b)} j · pic ${pic}/10${(() => { const r = (b.periodes || []).filter((x) => x.reprise).length; return r ? ` · ${r} récidive${r > 1 ? 's' : ''}` : ''; })()}</small></span>
           ${b.points.length > 1 ? G.mini(valeursMini(b)) : ''}
           <span class="chevron-droit">${I.droite}</span></button></li>`;
-      }).join('')}</ul>` : ''}
-      ${tout.length > 1 ? `<div class="pied"><button class="lien" data-action="regrouper">Regrouper des suivis dans une zone</button></div>` : ''}`
+      }).join('')}</ul>` : ''}`
     : `<p class="vide">Une douleur, une gêne, une blessure ? Crée un suivi, note son intensité de 0 à 10 quand tu veux, et termine-le quand tu n'as plus mal. Tu verras son évolution à côté de tes séances.</p>
        <button class="btn btn-principal btn-large" data-action="nouveau-suivi">${I.plus} Nouveau suivi</button>`}`;
   window.scrollTo(0, 0);

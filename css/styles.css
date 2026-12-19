@@ -1270,15 +1270,15 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .ens-nav .btn-icone, .ens-tete .btn-icone { color: var(--accent); }
 .ens-nav [disabled], .ens-tete [disabled] { opacity: .3; }
 .ens-grille { display: flex; padding: 12px 10px 8px; }
-.ens-noms { width: 74px; flex: none; padding-top: 15px; }
+.ens-noms { width: 74px; flex: none; padding-top: 16px; }
+.ens-noms .saut { margin-top: 7px; }
 .ens-noms span { display: block; height: 22px; line-height: 22px; font-size: 12px; color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
 .ens-zone { flex: 1; min-width: 0; cursor: pointer; }
 .annee .ens-zone { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .annee .ens-zone::-webkit-scrollbar { display: none; }
 .ens-svg { display: block; max-width: none; stroke: none; }
 .ens-svg line { stroke-width: 1; }
-.ens-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 4px; font-size: 11.5px; color: var(--texte-2); }
-.ens-legende i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 1px; }
+.ens-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 4px 0; font-size: 11.5px; color: var(--texte-2); }
 .ens-jour { padding: 6px 8px 8px; margin-top: 10px; }
 .ens-tete { display: flex; align-items: center; }
 .ens-tete strong { flex: 1; text-align: center; font-size: 15px; font-weight: 600; }
@@ -1305,8 +1305,6 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .annee-rang { display: flex; align-items: center; height: 21px; }
 .annee-rang span { width: 74px; flex: none; font-size: 12px; color: var(--texte-2); }
 .annee-rang svg { flex: 1; min-width: 0; width: auto; height: 9px; border-radius: 5px; stroke: none; }
-.ens-legende .zero { background: #fff; box-shadow: inset 0 0 0 1.4px #62aec3; }
-.ens-legende .rien { width: 4px; height: 4px; border-radius: 50%; background: #b4bbc3; vertical-align: 2px; margin: 0 4px; }
 
 /* Zones du corps */
 .bloc-zone { margin-top: 12px; }
@@ -1320,3 +1318,6 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .comparer thead .teinte-zone { margin-right: 5px; vertical-align: -2px; }
 .comparer tbody th { color: var(--texte-2); min-width: 78px; width: 78px; font-size: 12px; }
 .comparer em { color: var(--texte-3); font-style: normal; }
+.ens-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.rail { display: inline-flex; gap: 1px; padding: 1px; border-radius: 4px; background: #e4e9ec; }
+.rail i { width: 12px; height: 12px; border-radius: 2.5px; font-style: normal; text-align: center; line-height: 11px; font-weight: 700; color: #8b949d; }

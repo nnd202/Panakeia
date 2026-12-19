@@ -4,6 +4,7 @@ import { MESURES, accepteDegressif, aujourdhui, bilan, copieMuscles, dateCourte,
 import { fenetreDate } from '../ecrans/activites.js';
 import { brancherLiens, champLiens, copieLiens, lireLiens, pastilleLiens } from '../ecrans/liens.js';
 import { blocVolume, brancherMuscles, champMuscles, lireMuscles } from '../ecrans/muscles.js';
+import { reperesSeance } from '../ecrans/reperes.js';
 import { encartAffluence } from '../ecrans/salle.js';
 import { ajouterPalier, champPct, lignePalier, lirePaliers, pctSuggere } from '../ecrans/split.js';
 import { I } from '../icones.js';
@@ -239,7 +240,8 @@ export function vueSeance() {
           <small>${s.edition ? `Modification · séance du ${dateCourte(s.date)}` : s.passee ? `Séance du ${dateCourte(s.date)}${S.heure(s.debut) !== '12:00' ? ` · ${S.heure(s.debut)}` : ''}` : s.debut ? `${dateCourte(s.date)} · <span data-temps-seance>${duree(b.dureeSec)}</span>` : 'Pas commencée'}</small>${(() => { const t = s.debut && !enPause(s) ? finEstimee(estimations(s)) : ''; return t ? `<small class="fin-estimee">${t}</small>` : ''; })()}</div>
         ${s.debut && !s.passee && !s.edition && S.salleActive() ? `<button class="btn-icone sur-couleur" data-action="affluence-point" aria-label="Noter l'affluence maintenant">${I.groupe}</button>` : ''}
         ${s.debut && !s.passee && !s.edition && !enPause(s) ? `<button class="btn-icone sur-couleur" data-action="pause-seance" aria-label="Mettre la séance en pause">${I.pause}</button>` : ''}
-        <button class="btn-icone sur-couleur ${r.antiVeille ? 'actif' : ''}" data-action="veille" aria-label="Garder l'écran allumé" aria-pressed="${r.antiVeille}">${I.ecran}</button>
+        ${s.debut && !s.passee && !s.edition ? `<button class="btn-icone sur-couleur" data-action="reperes-seance" aria-label="Noter un repère">${I.repere}</button>`
+        : `<button class="btn-icone sur-couleur ${r.antiVeille ? 'actif' : ''}" data-action="veille" aria-label="Garder l'écran allumé" aria-pressed="${r.antiVeille}">${I.ecran}</button>`}
         <button class="btn-icone sur-couleur" data-action="menu-seance" aria-label="Plus d'actions">${I.menu}</button>
       </div>
       ${enPause(s) ? `<button class="btn-demarrer pause" data-action="reprendre-seance"><span class="l1">${I.play} Reprendre la séance</span><small>en pause depuis ${heureCourte(s.pauses[s.pauses.length - 1].de)}</small></button>` : ''}
@@ -295,6 +297,7 @@ export function vueRecap(s) {
       <div class="tuile"><small>Ressenti</small><strong>${s.ressenti ? `${s.ressenti}/10` : '–'}</strong></div>
     </div>
     ${s.note ? `<p class="note-seance">${esc(s.note)}</p>` : ''}
+    ${reperesSeance(s.id)}
     ${interrupteurTiming(s)}
     <div class="recap">
       ${s.blocs.map((bl) => bl.exos.map((e) => {
@@ -665,11 +668,20 @@ export function reprendreSiPause(s) {
   if (p && p.a == null) p.a = Date.now();
 }
 
+export function basculerVeille() {
+  const r = S.get().reglages;
+  r.antiVeille = !r.antiVeille;
+  S.enregistrer();
+  if (r.antiVeille && !('wakeLock' in navigator)) toast("Ce navigateur ne peut pas garder l'écran allumé");
+  else toast(r.antiVeille ? 'Écran gardé allumé' : 'Mise en veille normale');
+}
+
 export function fenetreMenuSeance(s) {
   ouvrirFenetre(`
     <h2>${esc(s.nom)}</h2>
     <button class="btn btn-large" data-f="date">${s.passee ? `Séance du ${dateCourte(s.date)} : modifier` : 'Saisir à une autre date'}</button>
     ${S.programme(s.programmeId)?.splits.some((x) => x.id === s.splitId) ? '<button class="btn btn-large" data-f="modele">Modifier le modèle de ce split</button>' : ''}
+    <button class="btn btn-large" data-f="veille">${I.ecran} ${S.get().reglages.antiVeille ? "Ne plus garder l'écran allumé" : "Garder l'écran allumé"}</button>
     <div class="deux">
       <button class="btn" data-f="replier">Tout replier</button>
       <button class="btn" data-f="deplier">Tout déplier</button>
@@ -682,6 +694,7 @@ export function fenetreMenuSeance(s) {
   couche.querySelector('[data-f="date"]').onclick = () => fenetreDate(s, vueSeance);
   const mo = couche.querySelector('[data-f="modele"]');
   if (mo) mo.onclick = () => { fermer(); aller(`#/split/${s.programmeId}/${s.splitId}`); toast('Le modèle vaut pour les prochaines séances'); };
+  couche.querySelector('[data-f="veille"]').onclick = () => { fermer(); basculerVeille(); vueSeance(); };
   couche.querySelector('[data-f="replier"]').onclick = tous(true);
   couche.querySelector('[data-f="deplier"]').onclick = tous(false);
   couche.querySelector('[data-f="abandon"]').onclick = (ev) => {

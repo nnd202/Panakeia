@@ -6,6 +6,8 @@ import { vueBlessure, vueBlessures } from './ecrans/blessures.js';
 import { vueCalendrier } from './ecrans/calendrier.js';
 import { vueCarnet } from './ecrans/carnet.js';
 import { vueCorps } from './ecrans/corps.js';
+import * as R from './reperes.js';
+import { vueRepere, vueReperes } from './ecrans/reperes.js';
 import * as M from './maladies.js';
 import { vueCondition, vueLongCours, vueMaladie, vueMaladies } from './ecrans/maladies.js';
 import { vueIdee, vueIdees } from './ecrans/exos.js';
@@ -42,6 +44,8 @@ const ECRANS = [
   [/^#\/maladie\/([^/]+)$/, (id) => M.maladie(id), vueMaladie, () => '#/maladies'],
   [/^#\/long-cours$/, () => true, () => vueLongCours(), () => '#/carnet'],
   [/^#\/condition\/([^/]+)$/, (id) => M.condition(id), vueCondition, () => '#/long-cours'],
+  [/^#\/reperes$/, () => true, () => vueReperes(), () => '#/carnet'],
+  [/^#\/repere\/([^/]+)$/, (id) => R.repere(id), vueRepere, () => '#/reperes'],
   [/^#\/nuits$/, () => true, () => vueNuits(), () => '#/carnet'],
   [/^#\/journees$/, () => true, () => vueJournees(), () => '#/carnet'],
   [/^#\/corps$/, () => true, () => vueCorps(), () => '#/carnet'],

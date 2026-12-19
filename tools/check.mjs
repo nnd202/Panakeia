@@ -31,6 +31,8 @@ const manquants = servis.filter((f) => !core.includes(f));
 manquants.length ? ko(`absents de CORE dans sw.js : ${manquants.join(', ')}`) : ok('liste CORE complète');
 const vSw = sw.match(/PREFIXE}v(\d+)/)[1], vApp = readFileSync(join(racine, 'js/ecrans/reglages.js'), 'utf8').match(/VERSION = (\d+)/)[1];
 vSw === vApp ? ok(`version ${vApp} : même numéro dans sw.js et Réglages`) : ko(`version ${vApp} dans Réglages, ${vSw} dans sw.js`);
+const cas = [...readFileSync(join(racine, 'js/app.js'), 'utf8').matchAll(/^    case '([a-z-]+)'/gm)].map((m) => m[1]), doubles = cas.filter((x, i) => cas.indexOf(x) !== i);
+doubles.length ? ko(`actions définies deux fois : ${doubles.join(', ')}`) : ok('aucune action en double');
 
 // 2. Moteur : préremplissage depuis la dernière séance et tonnage.
 const p = programmeDemo();

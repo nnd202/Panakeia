@@ -4,6 +4,7 @@ import { aujourdhui, dateCourte } from '../calc.js';
 import { fenetreBlessure, fenetrePointBlessure } from '../ecrans/blessures.js';
 import * as M from '../maladies.js';
 import { fenetreMaladie, fenetrePointMaladie, fenetrePoussee, resumeEtat } from '../ecrans/maladies.js';
+import { fenetreReperes } from '../ecrans/reperes.js';
 import { liste } from '../quotidien.js';
 import { I } from '../icones.js';
 import { app, couche, esc, flottant, joursDepuis, ouvrirFenetre } from '../ui.js';
@@ -32,7 +33,8 @@ export function vueCarnet() {
     <h3 class="titre-section">Suivis</h3>
     <div class="menu">${ligneMenu('blessures', 'pansement', 'Blessures', actives.length ? `${actives.length} en cours · ${actives.map((b) => esc(b.nom)).join(', ')}` : S.blessures().length ? 'Aucune en cours' : 'Douleurs et gênes, jour après jour')}
       ${ligneMenu('maladies', 'thermometre', 'Maladies', M.ouvertes().length ? M.ouvertes().map((m) => `${esc(M.nomDe(m))} · ${resumeEtat(m).toLowerCase()}`).join(', ') : M.maladies().length ? 'Aucune en cours' : 'Rhume, gastro, migraine…')}
-      ${ligneMenu('long-cours', 'feuille', 'Au long cours', M.longcours().length ? M.longcours().map((c) => esc(c.nom)).join(', ') : 'Allergies, maladies chroniques')}</div>
+      ${ligneMenu('long-cours', 'feuille', 'Au long cours', M.longcours().length ? M.longcours().map((c) => esc(c.nom)).join(', ') : 'Allergies, maladies chroniques')}
+      ${ligneMenu('reperes', 'repere', 'Repères', 'Pensées, états, imprévus')}</div>
     <h3 class="titre-section">Mesures</h3>
     <div class="menu">${ligneMenu('mensurations', 'regle', 'Mensurations', mesures.length ? `Dernière : ${dateCourte(mesures.at(-1).date)}` : 'Poids, tour de taille…')}
       ${ligneMenu('tensions', 'coeur', 'Tension', releve ? 'Relevé en cours' : derniere ? `Dernière mesure : ${dateCourte(derniere.date)}` : 'Relevés à domicile')}</div>`;
@@ -51,12 +53,12 @@ export function fenetreNoter(date = aujourdhui()) {
   ouvrirFenetre(`
     <h2>Noter <small>${date === aujourdhui() ? "aujourd'hui" : dateCourte(date)}</small></h2>
     ${lignes.length ? `<div class="menu dans-fenetre">${lignes.join('')}</div><p class="titre-choix">Nouveau</p>` : ''}
-    <div class="types"><button class="type" data-nouveau="blessure">${I.pansement}Blessure</button><button class="type" data-nouveau="maladie">${I.thermometre}Maladie</button></div>`);
+    <div class="types trois"><button class="type" data-nouveau="blessure">${I.pansement}Blessure</button><button class="type" data-nouveau="maladie">${I.thermometre}Maladie</button><button class="type" data-nouveau="repere">${I.repere}Repère</button></div>`);
   couche.querySelectorAll('[data-suivi]').forEach((el) => { el.onclick = () => {
     const { suivi: id, genre } = el.dataset;
     if (genre === 'blessure') return fenetrePointBlessure(S.blessure(id), null, date);
     if (genre === 'maladie') return fenetrePointMaladie(M.maladie(id), null, date);
     const c = M.condition(id); return fenetrePoussee(c, M.pousseeEnCours(c), date);
   }; });
-  couche.querySelectorAll('[data-nouveau]').forEach((el) => { el.onclick = () => (el.dataset.nouveau === 'blessure' ? fenetreBlessure(null, date) : fenetreMaladie(null, date)); });
+  couche.querySelectorAll('[data-nouveau]').forEach((el) => { el.onclick = () => (el.dataset.nouveau === 'repere' ? fenetreReperes(date, date === aujourdhui() && S.seanceEnCours()?.debut ? S.seanceEnCours().id : null) : el.dataset.nouveau === 'blessure' ? fenetreBlessure(null, date) : fenetreMaladie(null, date)); });
 }

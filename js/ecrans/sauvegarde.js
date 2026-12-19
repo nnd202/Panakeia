@@ -55,7 +55,7 @@ async function choisirFichier(f) {
     ${se ? `<p class="aide attention-import">Une séance est en cours dans ce fichier (${esc(se.nom)}). Elle restera en cours ici.</p>` : ''}
     ${ici ? `<p class="aide attention-import">Ta séance en cours ici (${esc(ici.nom)}) sera remplacée.</p>` : ''}
     ${S.estVide() ? '' : '<p class="aide">Les données actuelles de cet appareil seront remplacées. Tu pourras revenir en arrière.</p>'}
-    ${lu.origine === 'Sport' && S.PROPRES.some((k) => resumer({ programmes: [], seances: [], [k]: S.get()[k] }).some((x) => x.valeur)) ? "<p class=\"aide\">Ce que tu as noté ici et que Sport ne connaît pas est gardé : nuits, journées, maladies.</p>" : ''}
+    ${lu.origine === 'Sport' && S.PROPRES.some((k) => resumer({ programmes: [], seances: [], [k]: S.get()[k] }).some((x) => x.valeur)) ? "<p class=\"aide\">Ce que tu as noté ici et que Sport ne connaît pas est gardé : nuits, journées, maladies, repères.</p>" : ''}
     <button class="btn btn-principal btn-large" data-f="ok">Importer</button>
     <div class="actions-sec"><button class="lien" data-ferme>Annuler</button></div>`);
   const ok = couche.querySelector('[data-f="ok"]');

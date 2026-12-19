@@ -1220,3 +1220,19 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .menu.dans-fenetre + .titre-choix + .types { margin-top: 6px; }
 .liste-cats .poignee { width: 34px; height: 44px; margin: 0; }
 .liste-cats li.glisse { background: #fff; border-radius: 10px; position: relative; }
+
+/* Repères */
+.grille-reperes { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; margin: 12px 0; }
+.grille-reperes button { height: 62px; border-radius: 14px; background: var(--fond); font-size: 28px; display: grid; place-items: center; }
+.grille-reperes button:active { background: var(--pale); }
+.grille-reperes .nouveau { background: none; border: 1.5px dashed color-mix(in srgb, var(--b) 40%, white); color: var(--accent); }
+.grille-reperes svg { width: 22px; height: 22px; }
+.notes-reperes { margin: 6px 0; }
+.notes-reperes .puce { min-height: 40px; font-variant-numeric: tabular-nums; }
+.recap-reperes { margin: 0 0 12px; }
+.emoji-titre { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+.emoji-titre [name=emoji] { text-align: center; }
+.idees-emoji .puce { min-width: 44px; min-height: 44px; padding: 0; font-size: 20px; border-color: transparent; }
+.ligne-menu > .emoji-ligne:not(.chevron-droit):not(.lm-bascule) { flex: none; font-size: 22px; width: 28px; align-items: center; }
+.premier-menu { margin-top: 14px; }
+.types.trois { grid-template-columns: repeat(3, 1fr); }

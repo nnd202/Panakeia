@@ -13,6 +13,8 @@ import { fenetreBlessure, fenetrePointBlessure, fenetreReposPasse, fenetreRepris
 import { calToucherJour, vueCalendrier } from './ecrans/calendrier.js';
 import * as M from './maladies.js';
 import { fenetreCondition, fenetreDateEtape, fenetreEtape, fenetreMaladie, fenetrePointMaladie, fenetrePoussee } from './ecrans/maladies.js';
+import * as RP from './reperes.js';
+import { basculerArchive, fenetreMarque, fenetreNoteRepere, fenetreReperes, noterDirect } from './ecrans/reperes.js';
 import { montrer } from './quotidien.js';
 import { choisirSemaine, fenetreJournee, fenetreNuit, fenetreType } from './ecrans/quotidien.js';
 import { fenetreNoter } from './ecrans/carnet.js';
@@ -25,7 +27,7 @@ import { choixCouleurSplit, fenetreBascule, vueProgramme } from './ecrans/progra
 import { fenetreAliment, fenetreChoixAliment, fenetreComplement, fenetreElement, fenetreIngredient, fenetreNomAssemblage, fenetrePerso, fenetreRiches, grammesPortion, majRiches, vueAssemblage, vueRoutine } from './ecrans/routine.js';
 import { affluenceOuverte, fenetreHeureAffluence, fenetrePointAffluence, fenetreReglagesAffluence, fenetreSalle, salleDeLaPage, valeurCompteur, vueSalle } from './ecrans/salle.js';
 import { exporterTout, revenirAvantImport, vueIllisible } from './ecrans/sauvegarde.js';
-import { actifs, active, basculerChrono, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
+import { basculerVeille, actifs, active, basculerChrono, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
 import { cxSplit, fenetreModeleExo, fenetreModeleRepos, vueSplit } from './ecrans/split.js';
 import { fenetreCouloir } from './ecrans/stats.js';
 import { commencerReleve, fenetreAvantMesure, fenetrePdfReleves, fenetreTension, mesurerBloc, texteReleveTension, vueReleve, vueTension } from './ecrans/tension.js';
@@ -76,6 +78,17 @@ app.addEventListener('click', (ev) => {
     case 'poussee': { const c = M.condition(d.id); return fenetrePoussee(c, c.poussees.find((x) => x.id === d.poussee)); }
     case 'supprimer-condition':
       if (confirmerDeux(el)) { M.supprimerCondition(d.id); toast('Fiche supprimée'); aller('#/long-cours'); }
+      return undefined;
+    case 'reperes': return aller('#/reperes');
+    case 'reperes-noter': return fenetreReperes();
+    case 'marque': return aller(`#/repere/${d.id}`);
+    case 'nouveau-repere': return fenetreMarque(null);
+    case 'modifier-repere': return fenetreMarque(RP.repere(d.id));
+    case 'noter-repere': return noterDirect(d.id);
+    case 'note-repere': return fenetreNoteRepere(RP.noteRepere(d.id));
+    case 'archiver-repere': return basculerArchive(d.id);
+    case 'supprimer-repere':
+      if (confirmerDeux(el)) { RP.supprimerRepere(d.id); toast('Repère supprimé'); aller('#/reperes'); }
       return undefined;
     case 'nuits': return aller('#/nuits');
     case 'journees': return aller('#/journees');
@@ -310,11 +323,7 @@ app.addEventListener('click', (ev) => {
       return vueSeance();
     }
     case 'veille': {
-      const r = S.get().reglages;
-      r.antiVeille = !r.antiVeille;
-      S.enregistrer();
-      if (r.antiVeille && !('wakeLock' in navigator)) toast("Ce navigateur ne peut pas garder l'écran allumé");
-      else toast(r.antiVeille ? 'Écran gardé allumé' : 'Mise en veille normale');
+      basculerVeille();
       return vueSeance();
     }
     case 'menu-seance': return fenetreMenuSeance(s);
@@ -370,6 +379,7 @@ app.addEventListener('click', (ev) => {
     }
     case 'affluence-ouvrir': affluenceOuverte.add(d.m); return vueSeance();
     case 'affluence-heure': return fenetreHeureAffluence(s, d.m);
+    case 'reperes-seance': return fenetreReperes(undefined, s.id);
     case 'affluence-point': return fenetrePointAffluence(s, null);
     case 'affluence-point-modifier': return fenetrePointAffluence(s, d.id);
     case 'affluence-effacer': S.effacerAffluence(s, d.m); affluenceOuverte.delete(d.m); toast('Affluence effacée'); return vueSeance();

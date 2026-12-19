@@ -3,6 +3,7 @@ import * as E from '../ensemble.js';
 import * as M from '../maladies.js';
 import * as Q from '../quotidien.js';
 import * as S from '../store.js';
+import * as Z from '../zones.js';
 import { aujourdhui, dateCourte, dureeSeance } from '../calc.js';
 import { I } from '../icones.js';
 import { U, ajouterJours, app, ecartJours, esc, flottant } from '../ui.js';
@@ -10,9 +11,11 @@ import { U, ajouterJours, app, ecartJours, esc, flottant } from '../ui.js';
 // Une seule teinte, du clair au foncé : plus c'est foncé, plus la note est haute (pas forcément mieux).
 const BLEUS = ['#d8ecf1', '#a5d2dd', '#62aec3', '#2a8fb0', '#1f6175'];
 const ORANGES = ['#f6dcbc', '#ebb77d', '#da9142', '#b96f1e', '#8a4d10'];
-const VIDE = '#f1f4f6', FAIT = '#3f4652', LIBRE = '#a3aab3';
+const FOND = '#eef2f4', FAIT = '#3f4652', LIBRE = '#a3aab3';
 const MALADIES = { malade: '#7a6cc0', convalescence: '#cdc7e8' };
-const teinte = (r) => (v) => (v == null ? null : r[Math.min(4, Math.floor(v / 2.1))]);
+// Trois états à ne pas confondre : rien de noté (un petit point), zéro noté (une case vide cerclée), 1 à 10 (une teinte).
+const ZERO = 'zero';
+const teinte = (r) => (v) => (v == null ? null : v <= 0 ? ZERO : r[Math.min(4, Math.ceil(v / 2) - 1)]);
 const bleu = teinte(BLEUS), orange = teinte(ORANGES);
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const jourMois = (iso) => `${+iso.slice(8)} ${MOIS[+iso.slice(5, 7) - 1]}`;
@@ -34,8 +37,8 @@ function lignes(l, annee) {
     note('Stress', (j) => j.journee?.stress), note('Colère', (j) => j.journee?.colere), fait('Sortie', 'sortie'), fait('Cheat meal', 'cheat'), fait('Alcool', 'alcool'),
   ];
   const blessures = annee
-    ? S.blessures().map((b) => ({ nom: b.nom, couleurs: (j) => { const x = j.blessures.find((y) => y.b === b); return x?.v > 0 ? [orange(x.v)] : []; }, repos: (j) => { const x = j.blessures.find((y) => y.b === b); return !!x && x.v === 0; } }))
-    : [{ nom: 'Blessures', couleurs: (j) => [orange(E.douleur(j))].filter(Boolean) }];
+    ? Z.groupes().map((g) => ({ nom: g.nom, blessure: true, cercle: ORANGES[2], couleurs: (j) => { const v = E.intensite(j, g); return v > 0 ? [orange(v)] : []; }, repos: (j) => E.intensite(j, g) === 0 }))
+    : [{ nom: 'Blessures', blessure: true, cercle: ORANGES[2], couleurs: (j) => { const v = E.douleur(j); return v != null ? [orange(v)] : j.blessures.some((x) => x.note) ? [ZERO] : []; } }];
   const suite = [...blessures, { nom: 'Maladies', couleurs: (j) => { const e = E.etatMaladie(j); return e ? [MALADIES[e]] : []; } }, { nom: 'Long cours', couleurs: (j) => (j.poussees.length ? ['#5d9c8a'] : []) }];
   return [{ nom: 'Séances', couleurs: (j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)] },
     ...[...quotidien, ...suite].filter((r) => l.some((j) => r.couleurs(j).length))];
@@ -51,11 +54,15 @@ function grille(l, rangs, largeur, annee) {
   const W = n * pas + 2 * ecart, bas = TETE + rangs.length * H, total = bas + 6;
   const auj = aujourdhui(), jeu = annee ? 0.8 : 1.6, lc = pas - jeu;
   const cases = rangs.map((r, k) => l.map((j, i) => {
-    const y = TETE + k * H + (H - HAUT) / 2;
+    const y = TETE + k * H + (H - HAUT) / 2, x = X(i);
     if (j.futur) return '';
     const c = r.couleurs(j);
-    if (!c.length) return r.repos?.(j) ? `<rect x="${X(i)}" y="${y + HAUT / 2 - 1}" width="${pas}" height="2" fill="#c3c9d0"/>` : annee ? '' : `<rect x="${X(i)}" y="${y}" width="${lc}" height="${HAUT}" rx="3" fill="${VIDE}"/>`;
-    return c.map((f, q) => `<rect x="${X(i)}" y="${y + (q * HAUT) / c.length}" width="${lc}" height="${HAUT / c.length - (c.length > 1 ? 1 : 0)}" rx="${annee ? 1 : 3}" fill="${f}"/>`).join('');
+    if (!c.length) return r.repos?.(j) ? `<rect x="${x}" y="${y + HAUT / 2 - 1}" width="${pas}" height="2" fill="#c3c9d0"/>` : annee ? '' : `<circle cx="${x + lc / 2}" cy="${y + HAUT / 2}" r="1.3" fill="#c3c9d0"/>`;
+    return c.map((f, q) => {
+      const yq = y + (q * HAUT) / c.length, h = HAUT / c.length - (c.length > 1 ? 1 : 0), e = annee ? 0.9 : 1.3;
+      return f === ZERO ? `<rect x="${x + e / 2}" y="${yq + e / 2}" width="${lc - e}" height="${h - e}" rx="${annee ? 1 : 2.5}" fill="#fff" stroke="${r.cercle || BLEUS[2]}" stroke-width="${e}"/>`
+        : `<rect x="${x}" y="${yq}" width="${lc}" height="${h}" rx="${annee ? 1 : 3}" fill="${f}"/>`;
+    }).join('');
   }).join('')).join('');
   const texte = (i, t, ancre) => `<text x="${X(i) + (ancre === 'end' ? lc : ancre === 'middle' ? lc / 2 : 0)}" y="10" font-size="10.5" fill="#69717c" text-anchor="${ancre}">${t}</text>`;
   let reperes = '', fond = '';
@@ -73,8 +80,11 @@ function grille(l, rangs, largeur, annee) {
     }).join('');
   } else if (n === 7) l.forEach((j, i) => { reperes += texte(i, dateCourte(j.date, false).split(' ')[0], 'middle'); });
   else [0, 7, 14, 21, 27].forEach((i) => { reperes += texte(i, i ? +l[i].date.slice(8) : jourMois(l[i].date), i === 27 ? 'end' : 'start'); });
-  const trait = i0 < 0 ? '' : `<rect x="${X(i0) - (annee ? 2 : 1)}" y="${bas + 1}" width="${lc + (annee ? 4 : 2)}" height="3" rx="1.5" fill="#2a8fb0"/>`;
-  return { pas, X, W, svg: `<svg class="ens-svg" style="width:${W}px;height:${total}px" viewBox="0 0 ${W} ${total}" role="img" aria-label="${rangs.map((r) => esc(r.nom)).join(', ')}, jour par jour">${fond}${cases}${reperes}${trait}</svg>` };
+  // Jour choisi : un fond continu qui remplit aussi l'écart, de l'étiquette au trait du bas.
+  const marge = ecart - 0.5;
+  const choisi = i0 < 0 ? '' : `<rect x="${X(i0) - marge - jeu / 2}" y="0" width="${pas + 2 * marge}" height="${bas + 4}" rx="4" fill="#cfe6ec"/>`;
+  const trait = i0 < 0 ? '' : `<rect x="${X(i0) - marge - jeu / 2}" y="${bas + 1}" width="${pas + 2 * marge}" height="3" rx="1.5" fill="#1f7f99"/>`;
+  return { pas, X, W, svg: `<svg class="ens-svg" style="width:${W}px;height:${total}px" viewBox="0 0 ${W} ${total}" role="img" aria-label="${rangs.map((r) => esc(r.nom)).join(', ')}, jour par jour">${fond}${choisi}${cases}${reperes}${trait}</svg>` };
 }
 
 /** Tout ce qui est noté un jour. */
@@ -88,7 +98,7 @@ function lecture(j) {
   const suites = [
     ...j.seances.map((s) => ligne('recap', s.id, s.couleur || FAIT, s.nom, s.ressenti ? `ressenti ${s.ressenti}/10` : 'séance')),
     ...j.libres.map((x) => ligne('activite', x.id, LIBRE, x.nom, 'activité libre')),
-    ...j.blessures.filter((x) => !x.repos).map((x) => ligne('blessure', x.b.id, orange(x.v), x.b.nom, x.note ? `${x.v}/10` : `${x.v}/10 au dernier point`)),
+    ...j.blessures.filter((x) => !x.repos).map((x) => ligne('blessure', x.b.id, x.v ? orange(x.v) : '#fff;box-shadow:inset 0 0 0 1.5px #da9142', x.b.nom, x.note ? `${x.v}/10` : `${x.v}/10 au dernier point`)),
     ...j.maladies.map((x) => ligne('maladie', x.m.id, MALADIES[x.etat], M.nomDe(x.m), M.ETATS[x.etat].toLowerCase())),
     ...j.poussees.map((x) => ligne('condition', x.c.id, '#5d9c8a', x.c.nom, 'poussée')),
   ];
@@ -110,7 +120,7 @@ function resumeAnnee(l, an) {
   const c = (v, t) => `<span><b>${v}</b><small>${t}</small></span>`;
   const pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   const menu = [
-    ...b.blessures.map((x) => `<button class="ligne-menu" data-action="blessure" data-id="${x.b.id}">${I.pansement}<span><strong>${esc(x.b.nom)}</strong><small>${pl(x.jours, 'jour')} avec douleur · pic ${x.pic}/10${x.recidives ? ` · ${pl(x.recidives, 'récidive')}` : ''}</small></span><span class="chevron-droit">${I.droite}</span></button>`),
+    ...b.blessures.map((x) => `<button class="ligne-menu" data-action="${x.g.zone ? 'zone' : 'blessure'}" data-id="${x.g.id}">${I.pansement}<span><strong>${esc(x.g.nom)}</strong><small>${pl(x.jours, 'jour')} avec douleur · pic ${x.pic}/10${x.g.zone ? ` · zone, ${pl(x.g.l.length, 'suivi')}` : ''}</small></span><span class="chevron-droit">${I.droite}</span></button>`),
     ...b.maladies.map((x) => `<button class="ligne-menu" data-action="maladie" data-id="${x.m.id}">${I.thermometre}<span><strong>${esc(M.nomDe(x.m))}</strong><small>${[x.malade && `${pl(x.malade, 'jour')} malade`, x.convalescence && `${pl(x.convalescence, 'jour')} de convalescence`].filter(Boolean).join(' · ')}</small></span><span class="chevron-droit">${I.droite}</span></button>`),
   ].join('');
   return `<h3 class="titre-section">En ${an}</h3>
@@ -138,7 +148,7 @@ export function vueEnsemble() {
       <div class="ens-zone" data-zone></div>
     </section>
     <section class="carte-graphe ens-jour" data-jour-lu></section>
-    <div class="ens-legende"><span>Note basse ${BLEUS.map((c) => `<i style="background:${c}"></i>`).join('')} haute</span>${rangs.some((r) => r.nom === 'Blessures') || (annee && S.blessures().length) ? `<span>Douleur faible ${ORANGES.map((c) => `<i style="background:${c}"></i>`).join('')} forte</span>` : ''}${rangs.some((r) => r.nom === 'Maladies') ? `<span><i style="background:${MALADIES.malade}"></i> malade <i style="background:${MALADIES.convalescence}"></i> convalescence</span>` : ''}</div>
+    <div class="ens-legende"><span>Note <i class="zero"></i> 0 &nbsp;${BLEUS.map((c) => `<i style="background:${c}"></i>`).join('')} 1 à 10</span><span><i class="rien"></i> rien de noté</span>${rangs.some((r) => r.blessure) ? `<span>Douleur ${ORANGES.map((c) => `<i style="background:${c}"></i>`).join('')} 1 à 10</span>` : ''}${rangs.some((r) => r.nom === 'Maladies') ? `<span><i style="background:${MALADIES.malade}"></i> malade <i style="background:${MALADIES.convalescence}"></i> convalescence</span>` : ''}</div>
     <div data-resume>${annee ? resumeAnnee(l, de.slice(0, 4)) : ''}</div>
     <p class="aide">Seules les lignes où tu as noté quelque chose apparaissent. Pour une blessure, entre deux points, la dernière intensité notée est gardée.</p>`;
   const zone = app.querySelector('[data-zone]'), lu = app.querySelector('[data-jour-lu]');
@@ -186,7 +196,7 @@ export function carteAnnee() {
     const r = []; l.forEach((j, i) => { const c = f(j); if (!c) return; const d = r.at(-1); if (d && d.c === c && d.a === i - 1) d.a = i; else r.push({ c, d: i, a: i }); }); return r;
   };
   const prog = S.get().programmes.filter((p) => p.debut && (p.fin || auj) >= de).map((p) => ({ c: '#62aec3', d: Math.max(0, ecartJours(de, p.debut)), a: ecartJours(de, p.fin || auj) }));
-  const rang = (nom, b) => `<div class="annee-rang"><span>${nom}</span><svg viewBox="0 0 ${total} 9" preserveAspectRatio="none" aria-hidden="true"><rect width="${total}" height="9" rx="4" fill="${VIDE}"/>${b.map((x) => `<rect x="${x.d}" width="${Math.max(2.5, x.a - x.d + 0.4)}" height="9" fill="${x.c}"/>`).join('')}</svg></div>`;
+  const rang = (nom, b) => `<div class="annee-rang"><span>${nom}</span><svg viewBox="0 0 ${total} 9" preserveAspectRatio="none" aria-hidden="true"><rect width="${total}" height="9" rx="4" fill="${FOND}"/>${b.map((x) => `<rect x="${x.d}" width="${Math.max(2.5, x.a - x.d + 0.4)}" height="9" fill="${x.c}"/>`).join('')}</svg></div>`;
   return `<button class="carte-annee" data-action="mon-annee"><span class="ca-tete"><strong>Mon année</strong><small>${an}</small>${I.droite}</span>
     <span class="ca-mois" aria-hidden="true">${[...'JFMAMJJASOND'].map((m) => `<i>${m}</i>`).join('')}</span>
     ${rang('Sport', prog)}${rang('Blessures', bandes((j) => { const v = E.douleur(j); return v == null ? null : v >= 5 ? '#b96f1e' : '#ebb77d'; }))}${rang('Maladies', bandes((j) => MALADIES[E.etatMaladie(j)]))}</button>`;

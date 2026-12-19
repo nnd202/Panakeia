@@ -3,24 +3,9 @@ import { aujourdhui } from './calc.js';
 import * as M from './maladies.js';
 import * as Q from './quotidien.js';
 import * as S from './store.js';
+import { blessureLe, dates, groupes } from './zones.js';
 
-const decaler = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return aujourdhui(d); };
-/** Toutes les dates de « de » à « a », comprises. */
-export function dates(de, a) { const l = []; for (let d = de; d <= a; d = decaler(d, 1)) l.push(d); return l; }
-
-/**
- * Blessure un jour donné : null hors suivi, sinon { v, note, repos }.
- * Jour noté : l'intensité la plus forte du jour. Entre deux points : la dernière notée. Entre deux épisodes : repos, 0.
- */
-export function blessureLe(b, iso) {
-  if (iso < b.debut || iso > (b.fin || aujourdhui())) return null;
-  const duJour = b.points.filter((x) => x.date === iso);
-  if (duJour.length) return { v: Math.max(...duJour.map((x) => x.intensite)), note: true, repos: false };
-  const der = b.points.filter((x) => x.date < iso).at(-1);
-  if (!der) return null;
-  const repos = (b.periodes || []).some((p) => p.fermeture === der.id);
-  return { v: repos ? 0 : der.intensite, note: false, repos };
-}
+export { blessureLe, dates };
 
 /** Les jours d'une période : [{ date, futur, type, nuit, journee, seances, libres, blessures, maladies, poussees }]. */
 export function jours(de, a) {
@@ -44,6 +29,8 @@ export function jours(de, a) {
 /** Forme du jour : celle de la journée, à défaut celle du réveil. Même règle pour l'humeur. */
 export const duJour = (j, cle) => j.journee?.[cle] ?? j.nuit?.[cle] ?? null;
 export const douleur = (j) => { const l = j.blessures.filter((x) => x.v > 0); return l.length ? Math.max(...l.map((x) => x.v)) : null; };
+/** Intensité d'un groupe (zone ou suivi seul) un jour ; null hors suivi. */
+export const intensite = (j, g) => { const l = j.blessures.filter((x) => g.l.includes(x.b)); return l.length ? Math.max(...l.map((x) => x.v)) : null; };
 export const etatMaladie = (j) => (j.maladies.some((x) => x.etat === 'malade') ? 'malade' : j.maladies.length ? 'convalescence' : null);
 
 /** Première date où quelque chose est noté. */
@@ -59,9 +46,9 @@ export function bilan(l) {
   return {
     seances: l.reduce((t, j) => t + j.seances.length, 0), libres: l.reduce((t, j) => t + j.libres.length, 0),
     douleur: n((j) => douleur(j) != null), malade: n((j) => etatMaladie(j) === 'malade'), convalescence: n((j) => etatMaladie(j) === 'convalescence'),
-    blessures: S.blessures().map((b) => {
-      const v = l.map((j) => j.blessures.find((x) => x.b === b)).filter(Boolean);
-      return { b, jours: v.filter((x) => x.v > 0).length, pic: v.length ? Math.max(...v.map((x) => x.v)) : 0, recidives: (b.periodes || []).filter((p) => p.reprise).length, vu: v.length > 0 };
+    blessures: groupes().map((g) => {
+      const v = l.map((j) => intensite(j, g)).filter((x) => x != null);
+      return { g, jours: v.filter((x) => x > 0).length, pic: v.length ? Math.max(...v) : 0, vu: v.length > 0 };
     }).filter((x) => x.vu),
     maladies: M.maladies().map((m) => ({ m, malade: n((j) => j.maladies.some((x) => x.m === m && x.etat === 'malade')), convalescence: n((j) => j.maladies.some((x) => x.m === m && x.etat === 'convalescence')) })).filter((x) => x.malade || x.convalescence),
   };

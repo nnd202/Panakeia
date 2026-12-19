@@ -3,6 +3,8 @@ import * as S from '../store.js';
 import * as G from '../graph.js';
 import { aujourdhui, bilan, dateCourte, kg, uid } from '../calc.js';
 import { enteteSante } from '../ecrans/corps.js';
+import * as Z from '../zones.js';
+import { blocDescription } from '../ecrans/zones.js';
 import { I } from '../icones.js';
 import { route } from '../navigation.js';
 import { actions, ajouterJours, aller, app, confirmerDeux, couche, ecartJours, esc, fermer, flottant, joursDepuis, maintenantHM, majuscule, ouvrirFenetre, toast } from '../ui.js';
@@ -53,6 +55,7 @@ export function vueBlessures() {
   };
   app.innerHTML = `
     ${enteteSante('blessures', [['nouveau-suivi', 'plus', 'Nouveau suivi']])}
+    ${Z.zones().length ? `<h3 class="titre-section">Zones</h3><div class="menu">${Z.zones().map((z) => { const l = Z.suivis(z); return `<button class="ligne-menu" data-action="zone" data-id="${z.id}">${I.liste}<span><strong>${esc(z.nom)}</strong><small>${l.map((b) => esc(b.nom)).join(', ')}</small></span><span class="chevron-droit">${I.droite}</span></button>`; }).join('')}</div>` : ''}
     ${tout.length ? `
       ${actives.length ? `<h3 class="titre-section">En cours</h3>${actives.map(carte).join('')}` : '<p class="vide">Aucune douleur en cours.</p>'}
       ${finies.length ? `<h3 class="titre-section">Terminés</h3><ul class="historique">${finies.map((b) => {
@@ -61,7 +64,8 @@ export function vueBlessures() {
           <span class="histo-texte"><strong>${esc(b.nom)}</strong><small>${dateCourte(b.debut)} → ${dateCourte(b.fin)} · ${dureeSuivi(b)} j · pic ${pic}/10${(() => { const r = (b.periodes || []).filter((x) => x.reprise).length; return r ? ` · ${r} récidive${r > 1 ? 's' : ''}` : ''; })()}</small></span>
           ${b.points.length > 1 ? G.mini(valeursMini(b)) : ''}
           <span class="chevron-droit">${I.droite}</span></button></li>`;
-      }).join('')}</ul>` : ''}`
+      }).join('')}</ul>` : ''}
+      ${tout.length > 1 ? `<div class="pied"><button class="lien" data-action="regrouper">Regrouper des suivis dans une zone</button></div>` : ''}`
     : `<p class="vide">Une douleur, une gêne, une blessure ? Crée un suivi, note son intensité de 0 à 10 quand tu veux, et termine-le quand tu n'as plus mal. Tu verras son évolution à côté de tes séances.</p>
        <button class="btn btn-principal btn-large" data-action="nouveau-suivi">${I.plus} Nouveau suivi</button>`}`;
   window.scrollTo(0, 0);
@@ -82,7 +86,7 @@ function grapheBlessure(b) {
     ...seances.map((x) => ({ j: ecartJours(d0, x.date), couleur: x.couleur, tip: `${x.nom} · ${x.programmeNom}\n${dateCourte(x.date)} · ${kg(Math.round(bilan(x).tonnage))} kg` })),
     ...libres.map((x) => ({ j: ecartJours(d0, x.date), libre: true, tip: `${x.nom}\n${dateCourte(x.date)} · activité libre` })),
   ];
-  const etiquettes = [{ j: 0, texte: dateCourte(d0) }, ...(ecartJours(d0, b.debut) > 3 && ecartJours(b.debut, d1) > 3 ? [{ j: ecartJours(d0, b.debut), texte: 'début' }] : []), { j: jours - 1, texte: b.fin ? dateCourte(d1) : "aujourd'hui" }];
+  const etiquettes = [{ j: 0, texte: dateCourte(d0) }, ...(ecartJours(d0, b.debut) / jours > 0.25 && ecartJours(b.debut, d1) / jours > 0.25 ? [{ j: ecartJours(d0, b.debut), texte: 'début' }] : []), { j: jours - 1, texte: b.fin ? dateCourte(d1) : "aujourd'hui" }];
   const legende = new Map();
   const plusieurs = new Set(seances.map((x) => x.programmeId)).size > 1;
   seances.forEach((x) => legende.set(`${x.programmeId}|${x.splitId}`, { couleur: x.couleur, nom: plusieurs ? `${x.programmeNom} · ${x.nom}` : x.nom }));
@@ -111,6 +115,7 @@ export function vueBlessure(b) {
       ${grapheBlessure(b)}
       ${(b.periodes || []).length ? '<p class="aide">Trait clair : au repos (0) entre « Je n\'ai plus mal » et la reprise ; pointillés : moment de la reprise inconnu.</p>' : ''}
     </div>
+    ${blocDescription(b)}
     <h3 class="titre-section">Points</h3>
     <ul class="historique">${b.points.slice().reverse().map((x) => `<li><button class="ligne-histo" data-action="editer-point" data-id="${b.id}" data-point="${x.id}">
       <span class="intensite" style="--i:${x.intensite}"><b>${x.intensite}</b></span>
@@ -204,7 +209,8 @@ export function fenetreBlessure(b, jour = aujourdhui()) {
       <h2>${nouveau ? 'Nouveau suivi' : 'Modifier le suivi'}</h2>
       <label class="champ"><span>Quoi ?</span><input name="nom" autocomplete="off" autocapitalize="sentences" value="${esc(b?.nom || '')}" placeholder="Épaule droite, genou gauche, lombaires…" required></label>
       ${nouveau ? `<p class="titre-choix">Intensité${jour === aujourdhui() ? " aujourd'hui" : ` le ${dateCourte(jour)}`}</p>${pucesIntensite(null)}
-        <label class="champ"><span>Depuis le</span><input type="date" name="date" value="${jour}" max="${aujourdhui()}"></label>` : ''}
+        <label class="champ"><span>Depuis le</span><input type="date" name="date" value="${jour}" max="${aujourdhui()}"></label>
+        ${Z.zones().length ? `<p class="titre-choix">Dans une zone déjà suivie ? <small>facultatif</small></p><div class="choix" data-groupe><input type="hidden" name="zone" value="">${Z.zones().map((z) => `<button type="button" class="puce" data-choix="${z.id}" data-efface>${esc(z.nom)}</button>`).join('')}</div>` : ''}` : ''}
       <label class="champ"><span>Note <small>facultatif</small></span><textarea name="note" rows="3" placeholder="Quand ça tire, ce qui soulage, ce qu'a dit le kiné…">${esc(b?.note || '')}</textarea></label>
       <button class="btn btn-principal btn-large">${nouveau ? 'Commencer le suivi' : 'Enregistrer'}</button>
     </form>`, (fd) => {
@@ -215,6 +221,7 @@ export function fenetreBlessure(b, jour = aujourdhui()) {
     if (i === '' || i == null) return toast("Choisis l'intensité, de 0 à 10");
     const date = fd.get('date') || aujourdhui();
     const nb = { id: uid('bl'), nom, debut: date, fin: null, note: String(fd.get('note') || '').trim(), points: [{ id: uid('pt'), date, ...(date === aujourdhui() ? { heure: maintenantHM() } : {}), intensite: +i, note: '' }] };
+    if (fd.get('zone')) nb.zone = fd.get('zone');
     S.ajouterBlessure(nb);
     fermer(); aller(`#/blessure/${nb.id}`);
   });

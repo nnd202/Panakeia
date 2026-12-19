@@ -3,7 +3,7 @@
 // (node tools/check.mjs le contrôle).
 // L'adresse nnd202.github.io est partagée par plusieurs applis : on ne touche qu'aux copies « panakeia- ».
 const PREFIXE = 'panakeia-';
-const CACHE = `${PREFIXE}v9`;
+const CACHE = `${PREFIXE}v10`;
 const CORE = [
   './',
   'index.html',
@@ -34,6 +34,7 @@ const CORE = [
   'js/tension.js',
   'js/ui.js',
   'js/maj.js',
+  'js/zones.js',
   'js/ecrans/accueil.js',
   'js/ecrans/activites.js',
   'js/ecrans/blessures.js',
@@ -58,6 +59,7 @@ const CORE = [
   'js/ecrans/split.js',
   'js/ecrans/stats.js',
   'js/ecrans/tension.js',
+  'js/ecrans/zones.js',
   'data/aliments.json',
   'data/contaminants.json',
   'icons/apple-touch-icon.png',

@@ -110,7 +110,7 @@ export function suiviBlessure({ jours, points, seances, periode, etiquettes, tra
     const k = vus.get(x.j) || 0; vus.set(x.j, k + 1);
     if (k >= 3) return '';
     const cy = yBande + k * rang + rang / 2;
-    const c = Math.min(7, pas - 1.5);
+    const c = Math.max(2, Math.min(7, pas - 1.5));
     const forme = x.libre
       ? `<circle cx="${X(x.j)}" cy="${cy}" r="${c / 2}" fill="${REPERE}"/>`
       : `<rect x="${X(x.j) - c / 2}" y="${cy - c / 2}" width="${c}" height="${c}" rx="1.5" fill="${x.couleur}"/>`;

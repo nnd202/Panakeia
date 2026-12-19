@@ -16,6 +16,8 @@ import { fenetreCondition, fenetreDateEtape, fenetreEtape, fenetreMaladie, fenet
 import * as RP from './reperes.js';
 import { basculerArchive, fenetreMarque, fenetreNoteRepere, fenetreReperes } from './ecrans/reperes.js';
 import { preparerEnsemble } from './ecrans/ensemble.js';
+import { zone } from './zones.js';
+import { fenetreDecrire, fenetreZone } from './ecrans/zones.js';
 import { montrer } from './quotidien.js';
 import { choisirSemaine, fenetreJournee, fenetreNuit, fenetreType } from './ecrans/quotidien.js';
 import { fenetreNoter } from './ecrans/carnet.js';
@@ -89,6 +91,10 @@ app.addEventListener('click', (ev) => {
     case 'supprimer-repere':
       if (confirmerDeux(el)) { RP.supprimerRepere(d.id); toast('Repère supprimé'); aller('#/reperes'); }
       return undefined;
+    case 'zone': return aller(`#/zone/${d.id}`);
+    case 'modifier-zone': return fenetreZone(zone(d.id));
+    case 'regrouper': return fenetreZone(null, d.id ? S.blessure(d.id) : null);
+    case 'decrire': return fenetreDecrire(S.blessure(d.id));
     case 'ensemble': preparerEnsemble('mois'); return aller('#/ensemble');
     case 'mon-annee': preparerEnsemble('annee'); return aller('#/ensemble');
     case 'nuits': return aller('#/nuits');

@@ -9,6 +9,8 @@ import { vueCorps } from './ecrans/corps.js';
 import * as R from './reperes.js';
 import { vueRepere, vueReperes } from './ecrans/reperes.js';
 import { vueEnsemble } from './ecrans/ensemble.js';
+import { zone } from './zones.js';
+import { vueZone } from './ecrans/zones.js';
 import * as M from './maladies.js';
 import { vueCondition, vueLongCours, vueMaladie, vueMaladies } from './ecrans/maladies.js';
 import { vueIdee, vueIdees } from './ecrans/exos.js';
@@ -48,6 +50,7 @@ const ECRANS = [
   [/^#\/condition\/([^/]+)$/, (id) => M.condition(id), vueCondition, () => '#/long-cours'],
   [/^#\/reperes$/, () => true, () => vueReperes(), () => (S.salleActive() ? `#/salle/${S.salleActive().id}` : '#/salles')],
   [/^#\/repere\/([^/]+)$/, (id) => R.repere(id), vueRepere, () => '#/reperes'],
+  [/^#\/zone\/([^/]+)$/, (id) => zone(id), vueZone, () => '#/sante/blessures'],
   [/^#\/ensemble$/, () => true, () => vueEnsemble(), () => '#/carnet'],
   [/^#\/nuits$/, () => true, () => vueNuits(), () => '#/carnet'],
   [/^#\/journees$/, () => true, () => vueJournees(), () => '#/carnet'],

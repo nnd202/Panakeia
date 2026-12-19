@@ -1264,19 +1264,24 @@ details.climat > summary { font-size: inherit; color: inherit; }
 
 /* Vue d'ensemble et Mon année */
 .ens-periodes { margin-top: 12px; }
-.ens-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0; }
-.ens-nav strong { min-width: 170px; text-align: center; font-size: 14.5px; font-weight: 600; }
-.ens-nav .btn-icone, .ens-tete .btn-icone { color: var(--accent); }
-.ens-nav [disabled], .ens-tete [disabled] { opacity: .3; }
-.ens-grille { display: flex; padding: 12px 10px 8px; }
-.ens-noms { width: 68px; flex: none; padding-top: 16px; }
-.ens-noms .saut { margin-top: 7px; }
-.ens-noms span { display: block; height: 22px; line-height: 22px; font-size: 12px; color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
-.ens-zone { flex: 1; min-width: 0; cursor: pointer; }
-.annee .ens-noms { width: 18px; padding-top: 18px; }
-.annee .ens-noms span { height: 19px; line-height: 19px; padding: 0; font-size: 11px; }
-.annee .ens-zone { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.annee .ens-zone::-webkit-scrollbar { display: none; }
+.ens-carte { padding: 6px 10px 4px; margin-top: 12px; }
+.ens-date { flex: 1; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; text-align: center; }
+.ens-frise { position: relative; overflow: hidden; }
+.ens-zone { position: relative; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; cursor: pointer; }
+.ens-zone::-webkit-scrollbar { display: none; }
+.ens-trait { position: absolute; left: -.5px; top: 14px; bottom: 0; width: 1px; background: #8fbfcd; }
+.ens-nom { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; line-height: 18px; pointer-events: none; }
+.ens-nom strong, .ens-nom span { background: #fff; padding: 0 4px 0 0; font-weight: 600; }
+.ens-nom span { padding: 0 0 0 4px; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ens-nom small { font-size: 12px; font-weight: 500; color: var(--texte-2); margin-right: 8px; }
+.ens-nom small.seul { margin-right: 0; }
+.ens-nom em { font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--texte-2); }
+.ens-curseur { position: relative; height: 44px; touch-action: none; cursor: pointer; }
+.ens-curseur::before { content: ''; position: absolute; left: 0; right: 0; top: 20.5px; height: 3px; border-radius: 2px; background: #d5dde2; }
+.ens-curseur i { position: absolute; left: -10px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-sizing: border-box; }
+.ens-liens.seuls { border: 0; margin: 0; padding: 0; }
+.ens-tete .btn-icone { color: var(--accent); }
+.ens-tete [disabled] { opacity: .3; }
 .ens-svg { display: block; max-width: none; stroke: none; }
 .ens-svg line { stroke-width: 1; }
 .ens-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 4px 0; font-size: 11.5px; color: var(--texte-2); }
@@ -1325,9 +1330,6 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .ens-legende span { gap: 4px; }
 .ens-legende .rail + .rail { margin-left: -3px; }
 .ens-legende em { font-style: normal; color: var(--texte-3); }
-.ens-donnees { margin: 4px 0 10px; }
-.ens-donnees .puce { min-height: 40px; background: #fff; }
-.ens-donnees .puce.choisi { background: var(--degrade); }
 .ens-chiffres b i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; box-shadow: inset 0 0 0 1px rgba(30,45,60,.18); }
 .ens-chiffres b em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--texte-2); }
 .ens-durees { margin-top: 10px; }

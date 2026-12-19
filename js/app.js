@@ -95,8 +95,8 @@ app.addEventListener('click', (ev) => {
     case 'modifier-zone': return fenetreZone(zone(d.id));
     case 'regrouper': return fenetreZone(null, d.id ? S.blessure(d.id) : null);
     case 'decrire': return fenetreDecrire(S.blessure(d.id));
-    case 'ensemble': preparerEnsemble('mois'); return aller('#/ensemble');
-    case 'mon-annee': preparerEnsemble('annee'); return aller('#/ensemble');
+    case 'ensemble': preparerEnsemble('jour'); return aller('#/ensemble');
+    case 'mon-annee': preparerEnsemble('mois'); return aller('#/ensemble');
     case 'nuits': return aller('#/nuits');
     case 'journees': return aller('#/journees');
     case 'ce-que-je-note': return aller('#/reglages/note');

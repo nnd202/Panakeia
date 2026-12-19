@@ -1,79 +1,120 @@
-// Écran : Vue d'ensemble (semaine, 4 semaines, année) et la carte « Mon année » du carnet.
+// Écran : Vue d'ensemble (une courbe par donnée, un point par jour, semaine ou mois) et la carte « Mon année » du carnet.
 import * as E from '../ensemble.js';
 import * as M from '../maladies.js';
 import * as Q from '../quotidien.js';
 import * as S from '../store.js';
 import { aujourdhui, dateCourte, dureeSeance } from '../calc.js';
-import { APPETIT, BLANC, FOND, ROUGES, TURQUOISES, couleurNote, signe } from '../echelle.js';
+import { BLANC, ROUGES, TURQUOISES, couleurNote, signe } from '../echelle.js';
 import { I } from '../icones.js';
 import { U, ajouterJours, app, ecartJours, esc, flottant } from '../ui.js';
 
-// Chaque ligne est un rail gris : pas noté, on voit le rail et un point ; les couleurs viennent de js/echelle.js.
-const PROGRAMME = '#62aec3', RAIL = FOND, RAIL_CLAIR = '#eef2f4', FAIT = '#3f4652', LIBRE = '#98a1ab', POUSSEE = '#5d9c8a';
+const PROGRAMME = '#62aec3', RAIL_CLAIR = '#eef2f4', FAIT = '#3f4652', LIBRE = '#98a1ab', POUSSEE = '#5d9c8a';
 const MALADIES = { malade: '#7a6cc0', convalescence: '#bcb2e2' };
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const jourMois = (iso) => `${+iso.slice(8)} ${MOIS[+iso.slice(5, 7) - 1]}`;
-const PERIODES = { semaine: ['Semaine', 7], mois: ['4 semaines', 28], annee: ['Année', 0] };
+const VUES = { jour: 'Jours', semaine: 'Semaines', mois: 'Mois' };
+const BIEN = TURQUOISES[2], MAL = ROUGES[2];
 
-/** Période affichée : [début, fin]. La fin de l'année en cours est le 31 décembre, jours à venir laissés vides. */
-function bornes() {
-  const e = (U.ensemble ||= { periode: 'mois', fin: aujourdhui(), jour: aujourdhui() });
-  if (e.periode === 'annee') return [`${e.fin.slice(0, 4)}-01-01`, `${e.fin.slice(0, 4)}-12-31`];
-  return [ajouterJours(e.fin, 1 - PERIODES[e.periode][1]), e.fin];
-}
+/** Une courbe par donnée. double : −5 à +5 autour d'une ligne ; sinon 0 à 10 depuis le bas. */
+const COURBES = [
+  { nom: 'Humeur', double: true, v: (j) => E.duJour(j, 'humeur') },
+  { nom: 'Forme', double: true, v: (j) => E.duJour(j, 'forme') },
+  { nom: 'Nuit', double: true, v: (j) => j.nuit?.note },
+  { nom: 'Journée', double: true, v: (j) => j.journee?.note },
+  { nom: 'Stress', v: (j) => j.journee?.stress },
+  { nom: 'Colère', v: (j) => j.journee?.colere },
+  // Sans suivi en cours il n'y a rien à noter : pas de croix.
+  { nom: 'Douleur', v: (j) => (j.blessures.length ? E.douleur(j) ?? 0 : null), sansCroix: true },
+];
 
-/** Tout ce qui se suit, par famille. couleurs(jour) : une ou plusieurs couleurs, ou rien si ce n'est pas noté. */
-function familles() {
-  const note = (nom, f, double) => ({ nom, sorte: double ? 'double' : 'simple', couleurs: (j) => [couleurNote(f(j), double)].filter(Boolean) });
-  const fait = (nom, cle) => ({ nom, couleurs: (j) => (j.journee?.[cle] ? [FAIT] : []) });
-  return [
-    [{ nom: 'Séances', couleurs: (j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)] }],
-    [note('Nuit', (j) => j.nuit?.note, true), note('Journée', (j) => j.journee?.note, true), note('Forme', (j) => E.duJour(j, 'forme'), true), note('Humeur', (j) => E.duJour(j, 'humeur'), true)],
-    [note('Stress', (j) => j.journee?.stress), note('Colère', (j) => j.journee?.colere), note('Douleur', (j) => (j.blessures.length ? E.douleur(j) ?? 0 : null))],
-    [{ nom: 'Appétit', sorte: 'appetit', couleurs: (j) => [APPETIT[j.journee?.appetit]].filter(Boolean) }, fait('Sortie', 'sortie'), fait('Cheat meal', 'cheat'), fait('Alcool', 'alcool')],
-    [{ nom: 'Maladies', sorte: 'maladie', couleurs: (j) => { const e = E.etatMaladie(j); return e ? [MALADIES[e]] : []; } }, { nom: 'Long cours', couleurs: (j) => (j.poussees.length ? [POUSSEE] : []) }],
-  ];
-}
-/** Les lignes de la grille : les séances, puis seulement ce qui est noté dans la période. */
-function lignes(l) {
-  return familles().map((g, k) => g.filter((r) => !k || l.some((j) => r.couleurs(j).length))).flatMap((g, k) => { if (k && g[0]) g[0].saut = true; return g; });
-}
-
-const texteSvg = (x, t, ancre = 'start') => `<text x="${x}" y="10" font-size="10.5" fill="#5f6873" text-anchor="${ancre}">${t}</text>`;
-const svg = (W, h, nom, c) => `<svg class="ens-svg" style="width:${W}px;height:${h}px" viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(nom)}, jour par jour">${c}</svg>`;
-/** Une case : ses couleurs empilées, ou un point si rien n'est noté. */
-const dessinCase = (c, x, y, l, h, r) => (c.length ? c.map((f, q) => `<rect x="${x}" y="${y + (q * h) / c.length}" width="${l}" height="${h / c.length - (c.length > 1 ? 1 : 0)}" rx="${r}" fill="${f}"/>`).join('') : `<circle cx="${x + l / 2}" cy="${y + h / 2}" r="1.4" fill="#98a3ac"/>`);
-const contour = (x, y, l, h) => `<rect x="${x}" y="${y}" width="${l}" height="${h}" rx="4" fill="none" stroke="#15323c" stroke-width="1.8"/>`;
-
-const H = 22, HAUT = 17, TETE = 16, SAUT = 7;
-/** Semaine et 4 semaines : un rail par donnée, un jour par colonne, un liseré autour du jour choisi. */
-function grille(l, rangs, largeur) {
-  const n = l.length, ecart = 3.5, pas = (largeur - 2 * ecart) / n, jeu = 1.4, lc = pas - jeu;
-  const i0 = l.findIndex((j) => j.date === U.ensemble.jour);
-  const X = (i) => i * pas + (i0 < 0 ? 0 : i > i0 ? 2 * ecart : i === i0 ? ecart : 0);
-  let bas = TETE;
-  const ys = rangs.map((r) => { if (r.saut) bas += SAUT; const y = bas + (H - HAUT) / 2; bas += H; return y; });
-  const corps = rangs.map((r, k) => `<rect x="${-jeu / 2}" y="${ys[k]}" width="${X(n - 1) + pas}" height="${HAUT}" rx="3" fill="${RAIL}"/>${l.map((j, i) => dessinCase(r.couleurs(j), X(i), ys[k] + 1, lc, HAUT - 2, 2.5)).join('')}`).join('');
-  const reperes = n === 7 ? l.map((j, i) => texteSvg(X(i) + lc / 2, dateCourte(j.date, false).split(' ')[0], 'middle')).join('')
-    : [0, 7, 14, 21, 27].map((i) => texteSvg(X(i) + (i === 27 ? lc : 0), i ? +l[i].date.slice(8) : jourMois(l[i].date), i === 27 ? 'end' : 'start')).join('');
-  const i = (px) => { let k = n - 1; while (k > 0 && X(k) > px) k -= 1; return k; };
-  return { indice: (x) => i(x), svg: svg(largeur, bas + 3, rangs.map((r) => r.nom).join(', '), corps + reperes + (i0 < 0 ? '' : contour(X(i0) - ecart + 0.6, TETE - 1, lc + 2 * ecart - 1.2, bas - TETE + 2))) };
-}
-
-const PAS = 19, CASE = 16;
-/** Année : une seule donnée, une colonne par semaine, du lundi au dimanche. */
-function calendrier(l, rang) {
-  const premier = (new Date(`${l[0].date}T12:00:00`).getDay() + 6) % 7; // rang du 1er janvier dans sa semaine
-  const ou = (i) => [Math.floor((i + premier) / 7) * PAS + 3, ((i + premier) % 7) * PAS + TETE + 3];
-  const W = (Math.floor((l.length - 1 + premier) / 7) + 1) * PAS + 4, h = 7 * PAS + TETE + 4;
-  let c = `<rect x="0" y="${TETE}" width="${W}" height="${h - TETE}" rx="8" fill="${RAIL}"/>`;
+const lundi = (iso) => (new Date(`${iso}T12:00:00`).getDay() + 6) % 7;
+/** Les points de la frise : un par jour, semaine ou mois. n[k] : moyenne de la courbe k, et nombre de jours marquants. */
+function points(l, vue, courbes) {
+  const r = [];
   l.forEach((j, i) => {
-    const [x, y] = ou(i);
-    if (j.date.endsWith('-01')) c += texteSvg(x, MOIS[+j.date.slice(5, 7) - 1]);
-    if (!j.futur) c += dessinCase(rang.couleurs(j), x, y, CASE, CASE, 4);
-    if (j.date === U.ensemble.jour) c += contour(x - 1.5, y - 1.5, CASE + 3, CASE + 3);
+    if (!i || vue === 'jour' || (vue === 'semaine' ? !lundi(j.date) : j.date.endsWith('-01'))) r.push({ jours: [] });
+    r.at(-1).jours.push(j);
   });
-  return { x: ou(l.findIndex((j) => j.date === U.ensemble.jour))[0], indice: (x, y) => Math.max(0, Math.min(l.length - 1, Math.floor((x - 1.5) / PAS) * 7 + Math.max(0, Math.min(6, Math.floor((y - TETE - 1.5) / PAS))) - premier)), svg: svg(W, h, rang.nom, c) };
+  for (const p of r) {
+    p.de = p.jours[0].date; p.a = p.jours.at(-1).date;
+    p.n = courbes.map((c) => {
+      const v = p.jours.map(c.v).filter((x) => x != null);
+      return v.length ? { m: v.reduce((t, x) => t + x, 0) / v.length, forts: v.filter((x) => (c.double ? x <= -3 : x >= 6)).length } : null;
+    });
+    p.seances = p.jours.flatMap((j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)]);
+  }
+  return r;
+}
+
+const DATES = 18, NOM = 22, ECART = 12, HAUT_DOUBLE = 44, HAUT_SIMPLE = 34, HAUT_SEANCES = 22;
+const f1 = (x) => Math.round(x * 10) / 10;
+/** Le dessin entier, plus large que l'écran : on le fait défiler. ys : haut de chaque nom. */
+function frise(pts, courbes, vue, largeur) {
+  const pas = vue === 'jour' ? largeur / 28 : vue === 'semaine' ? largeur / 22 : largeur / 12;
+  // Peu de points : ils commencent à gauche, le reste est vide.
+  const W = Math.max(largeur, pts.length * pas), X = (i) => f1((i + 0.5) * pas);
+  const traits = []; // débuts de semaine, de mois ou d'année
+  let tete = '', corps = '', y = DATES;
+  // Trop près du bord, la date se cale à droite pour ne pas être coupée.
+  const etiquette = (i, t) => { const x = f1(i * pas + 3); tete += x + 40 > W ? texteSvg(W - 3, t, 'end') : texteSvg(x, t); };
+  pts.forEach((p, i) => {
+    const mois = MOIS[+p.de.slice(5, 7) - 1], nouveau = !i || p.de.slice(0, 7) !== pts[i - 1].de.slice(0, 7);
+    if (vue === 'jour' && !lundi(p.de)) { traits.push(i); etiquette(i, jourMois(p.de)); }
+    if (vue === 'semaine' && nouveau) { traits.push(i); etiquette(i, mois); }
+    if (vue === 'mois') { tete += texteSvg(X(i), 'JFMAMJJASOND'[+p.de.slice(5, 7) - 1], 'middle'); if (i && p.de.slice(5, 7) === '01') traits.push(i); }
+  });
+  const ys = [];
+  const bande = (h) => { ys.push(y); const a = y + NOM; y = a + h + ECART; corps += traits.map((i) => `<line x1="${f1(i * pas)}" x2="${f1(i * pas)}" y1="${a - 3}" y2="${a + h + 3}" stroke="#e1e6ea"/>`).join(''); return a; };
+  courbes.forEach((c, k) => {
+    const h = c.double ? HAUT_DOUBLE : HAUT_SIMPLE, a = bande(h), b = a + h, axe = c.double ? a + h / 2 : b;
+    const Y = (v) => f1(c.double ? axe - (v / 5) * (h / 2) : b - (v / 10) * h);
+    corps += `<line x1="0" x2="${W}" y1="${axe}" y2="${axe}" stroke="#dde3e7"/>`;
+    const debut = pts.findIndex((p) => p.n[k]);
+    let ligne = '', aire = '', croix = '', suite = [];
+    const finir = () => {
+      if (suite.length === 1) { const v = pts[suite[0]].n[k].m; corps += `<circle cx="${X(suite[0])}" cy="${Y(v)}" r="2.2" fill="${c.double && v >= 0 ? BIEN : MAL}"/>`; }
+      if (suite.length > 1) {
+        // Passe exactement par les notes, sans jamais les dépasser.
+        const d = suite.map((i, q) => { const v = Y(pts[i].n[k].m); if (!q) return `M${X(i)} ${v}`; const m = f1(X(i) - pas / 2); return `C${m} ${Y(pts[i - 1].n[k].m)} ${m} ${v} ${X(i)} ${v}`; }).join('');
+        ligne += d; aire += `${d}L${X(suite.at(-1))} ${axe}L${X(suite[0])} ${axe}Z`;
+      }
+      suite = [];
+    };
+    pts.forEach((p, i) => {
+      if (p.n[k]) { suite.push(i); return; }
+      finir();
+      // Avant la première note, et aujourd'hui tant que rien n'est noté, une croix n'apprendrait rien.
+      if (!c.sansCroix && i > debut && p.a !== aujourdhui()) croix += `M${f1(X(i) - 1.7)} ${f1(axe - 1.7)}l3.4 3.4m0 -3.4l-3.4 3.4`;
+    });
+    finir();
+    const moitie = (id, y0, y1, couleur) => `<clipPath id="${id}"><rect x="0" y="${y0}" width="${W}" height="${y1 - y0}"/></clipPath><g clip-path="url(#${id})"><path d="${aire}" fill="${couleur}" fill-opacity=".16"/><path d="${ligne}" fill="none" stroke="${couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    if (ligne) corps += c.double ? moitie(`ens-h${k}`, a - 3, axe, BIEN) + moitie(`ens-b${k}`, axe, b + 3, MAL) : moitie(`ens-h${k}`, a - 3, b + 3, MAL);
+    if (croix) corps += `<path d="${croix}" fill="none" stroke="#98a3ac" stroke-width="1.1" stroke-linecap="round"/>`;
+  });
+  // Séances : une perle par séance ; par semaine ou par mois, une barre selon leur nombre.
+  const a = bande(HAUT_SEANCES), max = Math.max(1, ...pts.map((p) => p.seances.length));
+  pts.forEach((p, i) => {
+    const n = p.seances.length;
+    if (vue === 'jour') p.seances.slice(0, 3).forEach((c, q) => { corps += `<circle cx="${X(i)}" cy="${f1(a + HAUT_SEANCES / 2 + (q - (Math.min(3, n) - 1) / 2) * 8)}" r="${n > 1 ? 3.6 : 4.4}" fill="${c}"/>`; });
+    else if (n) { const t = f1(Math.max(4, (n / max) * HAUT_SEANCES)); corps += `<rect x="${f1(X(i) - 3.5)}" y="${f1(a + HAUT_SEANCES - t)}" width="7" height="${t}" rx="2.5" fill="${PROGRAMME}"/>`; }
+  });
+  return { W, X, pas, ys, h: y, svg: `<svg class="ens-svg" style="width:${W}px;height:${y}px" viewBox="0 0 ${W} ${y}" role="img" aria-label="${[...courbes.map((c) => c.nom), 'Séances'].join(', ')}">${tete}${corps}</svg>` };
+}
+const texteSvg = (x, t, ancre = 'start') => `<text x="${x}" y="11" font-size="10.5" fill="#5f6873" text-anchor="${ancre}">${t}</text>`;
+
+const pluriel = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
+/** Ce qu'on lit à droite de chaque nom. */
+function valeur(p, c, k, vue) {
+  const n = p.n[k];
+  if (!n) return c.sansCroix ? '–' : '<small class="seul">pas noté</small>';
+  const v = Math.abs(n.m) < 0.05 ? 0 : f1(n.m);
+  const t = signe(v, c.double).replace('.', ',') + (c.double ? '' : '<em>/10</em>');
+  return vue === 'jour' || !n.forts ? t : `<small>${n.forts} ${n.forts > 1 ? 'jours' : 'jour'} ${c.double ? 'dur' : 'fort'}${n.forts > 1 ? 's' : ''}</small>${t}`;
+}
+function titrePoint(p, vue) {
+  const d = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', o);
+  const t = vue === 'jour' ? d(p.de, { weekday: 'long', day: 'numeric', month: 'long' }) : vue === 'mois' ? d(p.de, { month: 'long', year: 'numeric' }) : p.de === p.a ? d(p.de, { day: 'numeric', month: 'long' }) : `${jourMois(p.de)} – ${jourMois(p.a)}`;
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /** Tout ce qui est noté un jour. */
@@ -134,86 +175,108 @@ const lettresMois = `<span class="ca-mois" aria-hidden="true">${[...'JFMAMJJASON
 function durees(l, b) {
   const n = l.length, prog = programmesDe(l[0].date, l.at(-1).date);
   const r = [prog.length ? rangDuree('Programmes', n, prog) : '', ...b.blessures.map((x) => rangDuree(x.g.nom, n, bandes(l, (j) => douleurFranche(E.intensite(j, x.g))))),
-    ...b.maladies.map((x) => rangDuree(M.nomDe(x.m), n, bandes(l, (j) => MALADIES[j.maladies.find((y) => y.m === x.m)?.etat])))].join('');
-  return r ? `<div class="carte-graphe ens-durees"><p class="graphe-titre">Ce qui a duré</p>${lettresMois}${r}<p class="ens-legende"><span>${rail([ROUGES[1]])} douleur</span><span>${rail([ROUGES[3]])} 5 ou plus</span>${b.maladies.length ? `<span>${rail([MALADIES.malade])} malade</span><span>${rail([MALADIES.convalescence])} convalescence</span>` : ''}</p></div>` : '';
+    ...b.maladies.map((x) => rangDuree(M.nomDe(x.m), n, bandes(l, (j) => MALADIES[j.maladies.find((y) => y.m === x.m)?.etat]))),
+    ...M.longcours().filter((c) => l.some((j) => j.poussees.some((x) => x.c === c))).map((c) => rangDuree(c.nom, n, bandes(l, (j) => (j.poussees.some((x) => x.c === c) ? POUSSEE : null))))].join('');
+  return r ? `<div class="carte-graphe ens-durees"><p class="graphe-titre">Ce qui a duré</p>${lettresMois}${r}<p class="ens-legende"><span>${rail([ROUGES[1]])} douleur</span><span>${rail([ROUGES[3]])} 5 ou plus</span>${b.maladies.length ? `<span>${rail([MALADIES.malade])} malade</span><span>${rail([MALADIES.convalescence])} convalescence</span>` : ''}${l.some((j) => j.poussees.length) ? `<span>${rail([POUSSEE])} poussée</span>` : ''}</p></div>` : '';
 }
 
+/** Petite case de légende. */
+const rail = (l) => `<b class="rail">${l.map((c) => `<i style="background:${c}"></i>`).join('')}</b>`;
 
-/** Légende dessinée comme la grille : le même rail, les mêmes cases. null : pas noté. */
-const rail = (l) => `<b class="rail">${l.map((c) => `<i ${c ? `style="background:${c}"` : ''}>${c ? '' : '·'}</i>`).join('')}</b>`;
-function legende(rangs) {
-  const a = (s) => rangs.some((r) => r.sorte === s);
-  const p = a('double') && a('simple') ? `<em>${rangs.filter((r) => r.sorte === 'simple').map((r) => r.nom.toLowerCase()).join(', ')}</em>` : '';
-  return [a('double') && `<span>${rail([...ROUGES].reverse())}${rail([BLANC])}${rail(TURQUOISES)} −5, 0, +5</span>`, a('simple') && `<span>${rail([BLANC, ...ROUGES])} 0 à 10 ${p}</span>`, `<span>${rail([null])} pas noté</span>`,
-    a('appetit') && `<span>${rail(Object.values(APPETIT))} appétit : sans, normal, bon</span>`,
-    a('maladie') && `<span>${rail([MALADIES.malade])} malade</span><span>${rail([MALADIES.convalescence])} convalescence</span>`].filter(Boolean).join('');
-}
-
-let donnee = 'Séances', gardeX = null; // année : donnée montrée, et défilement gardé quand on en change
 export function vueEnsemble() {
   flottant.innerHTML = '';
-  const [de, a] = bornes();
-  const e = U.ensemble, annee = e.periode === 'annee', auj = aujourdhui();
-  if (e.jour < de || e.jour > a || e.jour > auj) e.jour = a > auj ? auj : a;
-  const l = E.jours(de, a);
-  const rangs = lignes(l);
-  // L'année montre une donnée à la fois : la dernière choisie, si elle existe encore.
-  const montre = annee ? [rangs.find((r) => r.nom === donnee) || rangs[0]] : rangs;
-  const premier = E.premiereDate();
-  const titre = annee ? de.slice(0, 4) : `${jourMois(de)} – ${jourMois(a)}`;
+  const e = (U.ensemble ||= { vue: 'jour', jour: aujourdhui(), x: null }), auj = aujourdhui();
+  // Une seule frise jusqu'à aujourd'hui, trois années au plus.
+  const de = [E.premiereDate(), `${+auj.slice(0, 4) - 2}-01-01`].sort()[1];
+  if (e.jour > auj) e.jour = auj; else if (e.jour < de) e.jour = de;
+  const l = E.jours(de, auj);
+  const courbes = COURBES.filter((c) => l.some((j) => c.v(j) != null));
+  const pts = points(l, e.vue, courbes);
   app.innerHTML = `
     <header class="bandeau-tete"><div class="bandeau-ligne">
       <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
-      <div class="bandeau-titre"><small>Tout, jour par jour</small><h1>${annee ? 'Mon année' : "Vue d'ensemble"}</h1></div></div></header>
-    <div class="etapes ens-periodes">${Object.entries(PERIODES).map(([k, [t]]) => `<button class="${k === e.periode ? 'choisi' : ''}" data-periode="${k}" aria-pressed="${k === e.periode}">${t}</button>`).join('')}</div>
-    <div class="ens-nav"><button class="btn-icone" data-page="-1" aria-label="Période précédente" ${de <= premier ? 'disabled' : ''}>${I.retour}</button><strong>${titre}</strong><button class="btn-icone" data-page="1" aria-label="Période suivante" ${a >= auj ? 'disabled' : ''}>${I.droite}</button></div>
-    ${annee && rangs.length > 1 ? `<div class="choix defile ens-donnees" role="group" aria-label="Que montrer">${rangs.map((r) => `<button class="puce ${r === montre[0] ? 'choisi' : ''}" data-donnee="${r.nom}" aria-pressed="${r === montre[0]}">${r.nom}</button>`).join('')}</div>` : ''}
-    <section class="carte-graphe ens-grille ${annee ? 'annee' : ''}">
-      <div class="ens-noms">${annee ? [...'LMMJVSD'].map((x) => `<span>${x}</span>`).join('') : rangs.map((r) => `<span class="${r.saut ? 'saut' : ''}">${esc(r.nom)}</span>`).join('')}</div>
-      <div class="ens-zone" data-zone></div>
+      <div class="bandeau-titre"><small>Tout, au fil des jours</small><h1>Vue d'ensemble</h1></div></div></header>
+    <div class="etapes ens-periodes">${Object.entries(VUES).map(([k, t]) => `<button class="${k === e.vue ? 'choisi' : ''}" data-vue="${k}" aria-pressed="${k === e.vue}">${t}</button>`).join('')}</div>
+    <section class="carte-graphe ens-carte">
+      <div class="ens-tete"><button class="btn-icone" data-pas="-1" aria-label="Précédent">${I.retour}</button><button class="ens-date" data-vers-jour aria-live="polite"></button><button class="btn-icone" data-pas="1" aria-label="Suivant">${I.droite}</button></div>
+      <div class="ens-frise"><div class="ens-trait" data-trait></div><div class="ens-zone" data-zone></div><div data-noms></div></div>
+      <div class="ens-curseur" data-curseur role="slider" tabindex="0" aria-label="Se déplacer" aria-valuemin="1" aria-valuemax="${pts.length}"><i></i></div>
     </section>
-    <div class="ens-legende">${legende(montre)}</div>
     <section class="carte-graphe ens-jour" data-jour-lu></section>
-    <div data-resume>${annee ? resumeAnnee(l, de.slice(0, 4)) : ''}</div>
-    <p class="aide">${annee ? 'Un carré par jour, une colonne par semaine. ' : ''}Seul ce que tu as noté apparaît. Blessure : entre deux points, la dernière intensité notée est gardée.</p>`;
-  const zone = app.querySelector('[data-zone]'), lu = app.querySelector('[data-jour-lu]');
-  let g;
-  const dessiner = (suivre) => {
-    const x = zone.scrollLeft;
-    g = annee ? calendrier(l, montre[0]) : grille(l, rangs, zone.clientWidth);
-    zone.innerHTML = g.svg;
-    lu.innerHTML = lecture(l.find((j) => j.date === e.jour));
-    // L'année s'ouvre sur le jour choisi ; ensuite elle ne bouge que s'il sort de la vue.
-    if (annee) zone.scrollLeft = suivre === 'centrer' ? (gardeX ?? g.x - zone.clientWidth * 0.8) : g.x < x + 4 || g.x > x + zone.clientWidth - PAS ? g.x - zone.clientWidth * 0.5 : x;
-    lu.querySelectorAll('[data-ens]').forEach((b) => { b.onclick = () => choisir(ajouterJours(e.jour, +b.dataset.ens)); });
+    <div data-resume></div>
+    <p class="aide">Au-dessus de la ligne, ça va ; en dessous, ça ne va pas. Stress, colère et douleur partent du bas et montent quand c'est fort. Petite croix : pas noté.${e.vue === 'jour' ? ' Blessure : entre deux points, la dernière intensité notée est gardée.' : ' Chaque point est une moyenne.'}</p>`;
+  const $ = (q) => app.querySelector(q);
+  const zone = $('[data-zone]'), trait = $('[data-trait]'), curseur = $('[data-curseur]'), bouton = curseur.firstElementChild, lu = $('[data-jour-lu]');
+  const large = zone.clientWidth, f = frise(pts, courbes, e.vue, large);
+  zone.innerHTML = f.svg;
+  $('[data-noms]').innerHTML = [...courbes.map((c) => c.nom), 'Séances'].map((n, k) => `<div class="ens-nom" style="top:${f.ys[k]}px"><strong>${n}</strong><span></span></div>`).join('');
+  const valeurs = [...app.querySelectorAll('.ens-nom span')];
+  let i = Math.max(0, pts.findIndex((p) => e.jour <= p.a)), x = 0, annee = null;
+
+  const placer = () => { trait.style.transform = bouton.style.transform = `translateX(${x}px)`; };
+  /** Ce qui suit le doigt : la date et les valeurs. */
+  const ecrire = () => {
+    const p = pts[i];
+    $('[data-vers-jour]').textContent = titrePoint(p, e.vue);
+    courbes.forEach((c, k) => { valeurs[k].innerHTML = valeur(p, c, k, e.vue); });
+    valeurs.at(-1).innerHTML = e.vue === 'jour' ? p.jours[0].seances.map((s) => esc(s.nom)).concat(p.jours[0].libres.map((s) => esc(s.nom))).join(' · ') || '–' : p.seances.length || '–';
+    $('[data-pas="-1"]').disabled = !i; $('[data-pas="1"]').disabled = i === pts.length - 1;
+    curseur.setAttribute('aria-valuenow', i + 1); curseur.setAttribute('aria-valuetext', titrePoint(p, e.vue));
   };
-  const choisir = (iso) => {
-    if (iso > auj) return;
-    e.jour = iso;
-    if (iso < de) { e.fin = annee ? iso : ajouterJours(de, -1); } else if (iso > a) { e.fin = annee ? iso : [auj, ajouterJours(a, PERIODES[e.periode][1])].sort()[0]; } else { dessiner(); return; }
-    revoir();
+  /** Ce qui se lit dessous, une fois le geste fini. */
+  const lire = () => {
+    const p = pts[i];
+    if (e.jour < p.de || e.jour > p.a) e.jour = p.a;
+    e.x = x / large;
+    if (e.vue === 'jour') {
+      lu.innerHTML = lecture(p.jours[0]);
+      lu.querySelectorAll('[data-ens]').forEach((b) => { b.onclick = () => choisir(i + +b.dataset.ens); });
+    } else {
+      lu.innerHTML = `<div class="ens-liens seuls">${e.vue === 'mois' ? '<button class="lien" data-vers="semaine">Voir par semaine</button>' : ''}<button class="lien" data-vers="jour">Voir jour par jour</button></div>`;
+      lu.querySelectorAll('[data-vers]').forEach((b) => { b.onclick = () => changer(b.dataset.vers); });
+    }
+    const an = p.a.slice(0, 4);
+    if (e.vue === 'mois' && an !== annee) { annee = an; $('[data-resume]').innerHTML = resumeAnnee(E.jours(`${an}-01-01`, `${an}-12-31`), an); }
   };
-  zone.onclick = (ev) => {
-    const r = zone.getBoundingClientRect();
-    choisir(l[g.indice(ev.clientX - r.left + zone.scrollLeft, ev.clientY - r.top)].date);
+  const borne = (k) => Math.max(0, Math.min(pts.length - 1, k));
+  const sous = (px) => borne(Math.floor((px + zone.scrollLeft) / f.pas));
+  /** Choisit un point ; la frise ne bouge que s'il est hors de l'écran. */
+  const choisir = (k, ou) => {
+    i = borne(k);
+    const px = f.X(i) - zone.scrollLeft;
+    if (ou != null || px < 0 || px > large) zone.scrollLeft = f.X(i) - (ou ?? (px < 0 ? 0.2 : 0.8)) * large;
+    x = f.X(i) - zone.scrollLeft; placer(); ecrire(); lire();
   };
-  const revoir = () => { const y = window.scrollY; vueEnsemble(); window.scrollTo(0, y); };
-  app.querySelectorAll('[data-periode]').forEach((b) => { b.onclick = () => { e.periode = b.dataset.periode; e.fin = e.periode === 'annee' || ecartJours(e.jour, auj) < PERIODES[e.periode][1] ? (e.periode === 'annee' ? e.jour : auj) : e.jour; revoir(); }; });
-  app.querySelectorAll('[data-donnee]').forEach((b) => { b.onclick = () => {
-    donnee = b.dataset.donnee; gardeX = zone.scrollLeft; const x = b.parentElement.scrollLeft;
-    revoir(); gardeX = null; app.querySelector('.ens-donnees').scrollLeft = x;
-  }; });
-  app.querySelectorAll('[data-page]').forEach((b) => { b.onclick = () => {
-    const s = +b.dataset.page;
-    e.fin = annee ? `${+de.slice(0, 4) + s}-12-31` : [auj, ajouterJours(a, s * PERIODES[e.periode][1])].sort()[0];
-    e.jour = e.fin > auj ? auj : e.fin; revoir();
-  }; });
+  // La frise glisse sous le trait, qui reste en place ; à l'arrêt, il se cale sur le point.
+  let calage = 0;
+  const caler = () => { calage = 0; if (!zone.isConnected) return; x = f.X(i) - zone.scrollLeft; placer(); lire(); };
+  zone.addEventListener('scroll', () => {
+    const k = sous(x);
+    if (k === i && !calage && Math.abs(f.X(i) - zone.scrollLeft - x) < 1) return; // déplacé par choisir()
+    if (k !== i) { i = k; ecrire(); }
+    clearTimeout(calage); calage = setTimeout(caler, 140);
+  }, { passive: true });
+  zone.onclick = (ev) => choisir(sous(ev.clientX - zone.getBoundingClientRect().left));
+  let tenu = false;
+  const suivre = (ev) => {
+    const k = sous(Math.max(0, Math.min(large - 1, ev.clientX - zone.getBoundingClientRect().left)));
+    if (k === i) return;
+    i = k; x = f.X(i) - zone.scrollLeft; placer(); ecrire();
+  };
+  curseur.onpointerdown = (ev) => { tenu = true; curseur.setPointerCapture(ev.pointerId); suivre(ev); };
+  curseur.onpointermove = (ev) => { if (tenu) suivre(ev); };
+  curseur.onpointerup = curseur.onpointercancel = () => { if (tenu) { tenu = false; choisir(i); } };
+  curseur.onkeydown = (ev) => { const s = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (s) { ev.preventDefault(); choisir(i + s); } };
+  const changer = (vue) => { e.vue = vue; const y = window.scrollY; vueEnsemble(); window.scrollTo(0, y); };
+  app.querySelectorAll('[data-vue]').forEach((b) => { b.onclick = () => changer(b.dataset.vue); });
+  app.querySelectorAll('[data-pas]').forEach((b) => { b.onclick = () => choisir(i + +b.dataset.pas); });
+  $('[data-vers-jour]').onclick = () => lu.scrollIntoView({ behavior: 'smooth', block: 'start' });
   window.scrollTo(0, 0);
-  dessiner('centrer');
+  choisir(i, e.x ?? 0.9); // 0.9 : la frise va au bout, aujourd'hui se voit en entier
 }
 
-/** Ouvre la vue sur aujourd'hui, à la durée voulue. */
-export function preparerEnsemble(periode) { const auj = aujourdhui(); U.ensemble = { periode, fin: auj, jour: auj }; }
+/** Ouvre la vue sur aujourd'hui, un point par jour, semaine ou mois. */
+export function preparerEnsemble(vue) { U.ensemble = { vue, jour: aujourdhui(), x: null }; }
 
 /** Carte « Mon année » en tête du carnet : programmes, blessures et maladies en trois lignes. */
 export function carteAnnee() {

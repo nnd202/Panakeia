@@ -1,12 +1,9 @@
 // Échelles et couleurs des notes, les mêmes partout.
 // Double (nuit, journée, forme, humeur) : −5 à +5, 0 = ordinaire. Simple (stress, colère, douleur) : 0 à 10, 0 = il n'y en a pas.
-// Blanc : 0. Rouge : ça va mal. Turquoise : ça va bien. « Pas noté » n'a pas de couleur : on voit le fond, avec un point.
+// Blanc : 0. Rouge : ça va mal. Turquoise : ça va bien. « Pas noté » n'a pas de couleur : une petite croix.
 export const BLANC = '#ffffff';
 export const ROUGES = ['#f9d3cc', '#f0a195', '#dd6a60', '#b93a3a', '#7d1a24'];
 export const TURQUOISES = ['#c9ece6', '#8fd6cc', '#4db5ad', '#1f8a89', '#0e5a60'];
-/** Appétit : ni bien ni mal, donc ni rouge ni turquoise ; blanc = comme d'habitude. */
-export const APPETIT = { sans: '#7c8fb5', normal: BLANC, bon: '#dda945' };
-export const FOND = '#dfe5e9';
 
 export function couleurNote(v, double = false) {
   if (v == null) return null;

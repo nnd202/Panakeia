@@ -221,10 +221,12 @@ const melange = (a, b, t) => {
 const couleurAffluence = (v) => { const i = Math.min(3, Math.floor(v)); return melange(COULEURS_AFFLUENCE[i], COULEURS_AFFLUENCE[i + 1], v - i); };
 
 /**
+ * ouvertures : [début, fin] en minutes par jour, ou null (fermé) ; hors ouverture, la case reste vide.
+ * saisies : à la place de l'affluence, des créneaux [{ j, de, a?, tip }] montrés tels quels, sans calcul.
  * Frise de fréquentation : une ligne par jour (lundi d'abord), de debut à fin (minutes), cases de pas.
  * Plus il y a de séances sur une case, plus elle est franche ; jamais observé = gris.
  */
-export function frise({ jours, tranches, debut, fin, pas, maintenant = null }) {
+export function frise({ jours, debut, fin, pas, maintenant = null, ouvertures = null, saisies = null }) {
   const JOURS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
   const L = 320, g = 30, d = 4, h0 = 16, rang = 22, haut = 16;
   const lg = (L - g - d) / jours[0].length;
@@ -237,13 +239,22 @@ export function frise({ jours, tranches, debut, fin, pas, maintenant = null }) {
     const y = h0 + j * rang;
     const rects = cases.map((c, k) => {
       const m = debut + k * pas;
+      const o = ouvertures?.[j];
+      const ferme = ouvertures && (!o || m + pas <= o[0] || m >= o[1]);
+      if (saisies || (ferme && !c.n)) return ferme ? '' : `<rect x="${X(m)}" y="${y}" width="${lg + 0.2}" height="${haut}" fill="#eceff2"/>`;
       const nb = c.n ? Math.round(c.moy * 10) / 10 : 0;
       const tip = c.n ? `${JOURS[j]} ${hm(m)}–${hm(m + pas)}\n≈ ${String(nb).replace('.', ',')} personne${nb >= 2 ? 's' : ''} en moyenne\n${c.n} séance${c.n > 1 ? 's' : ''}${c.approx ? ` (dont ${c.approx} en tranches, approximative${c.approx > 1 ? 's' : ''})` : ''}` : `${JOURS[j]} ${hm(m)}–${hm(m + pas)}\njamais observé`;
       const fill = c.n ? couleurAffluence(c.rang ?? c.moy) : '#eceff2';
       const op = c.n ? Math.min(1, 0.45 + 0.18 * c.n) : 1;
       return `<rect x="${X(m)}" y="${y}" width="${lg + 0.2}" height="${haut}" fill="${fill}" opacity="${op}" data-tip="${escSvg(tip)}"/>`;
     }).join('');
-    return `<text x="${g - 6}" y="${y + 11.5}" text-anchor="end" font-size="10.5" fill="${maintenant?.j === j ? '#3f4652' : TEXTE}" font-weight="${maintenant?.j === j ? 700 : 400}">${JOURS[j]}</text>${rects}`;
+    // Une seule teinte, même là où deux créneaux se recouvrent : la frise montre, elle ne compte pas.
+    const creneaux = (saisies || []).filter((x) => x.j === j).map((x) => {
+      const de = Math.max(debut, Math.min(fin, x.de)), a = x.a == null ? null : Math.max(de, Math.min(fin, x.a));
+      const l = a == null ? 3 : Math.max(3, X(a) - X(de));
+      return `<rect x="${X(de)}" y="${y}" width="${l}" height="${haut}" rx="1.5" fill="#d98a5c"/><rect x="${X(de) - Math.max(0, 12 - l) / 2}" y="${y - 2}" width="${Math.max(12, l)}" height="${haut + 4}" fill="transparent" data-tip="${escSvg(x.tip)}"/>`;
+    }).join('');
+    return `<text x="${g - 6}" y="${y + 11.5}" text-anchor="end" font-size="10.5" fill="${maintenant?.j === j ? '#3f4652' : TEXTE}" font-weight="${maintenant?.j === j ? 700 : 400}">${JOURS[j]}</text>${rects}${creneaux}`;
   }).join('');
   const now = maintenant && maintenant.min >= debut && maintenant.min <= fin
     ? `<line x1="${X(maintenant.min)}" x2="${X(maintenant.min)}" y1="${h0 + maintenant.j * rang - 2}" y2="${h0 + maintenant.j * rang + haut + 2}" stroke="#3f4652" stroke-width="1.6"/>` : '';

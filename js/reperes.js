@@ -1,12 +1,15 @@
 // Repères libres : un emoji et un titre choisis par l'utilisateur, notés à un moment (pensée, état, cours, imprévu…).
-// etat.reperes = { types: [{ id, emoji, titre, archive? }], notes: [{ id, repere, date, heure?, note?, seance? }] }
-// Volontairement : des moments notés à la main, sans arrivée ni départ, sans créneaux ni prévision.
+// etat.reperes = { types: [{ id, emoji, titre, archive? }], notes: [{ id, repere, date, heure?, fin?, note?, seance?, salle? }] }
+// heure seule = un moment ; heure et fin = un créneau. salle : clé de la salle, la note se voit alors sur sa frise.
+// L'appli montre ce qui a été saisi, sans moyenne, sans estimation et sans prévision.
 import { aujourdhui, uid } from './calc.js';
-import { enregistrer, get } from './store.js';
+import { enregistrer, get, salleActive } from './store.js';
 
 export function reperes() {
   const r = (get().reperes ||= {});
   r.types ||= []; r.notes ||= [];
+  // Version 6 : les notes prises en séance n'avaient pas encore de salle (une seule fois).
+  if (!r.salles) { r.salles = true; const cle = salleActive()?.cle; if (cle) for (const n of r.notes) if (n.seance && !n.salle) n.salle = cle; }
   return r;
 }
 export const repere = (id) => reperes().types.find((t) => t.id === id);
@@ -33,7 +36,7 @@ export function supprimerRepere(id) { const r = reperes(); r.types = r.types.fil
 export function noterRepere(n) {
   const r = reperes();
   const x = { id: uid('rn'), date: aujourdhui(), ...n };
-  for (const k of ['heure', 'note', 'seance']) if (!x[k]) delete x[k];
+  for (const k of ['heure', 'fin', 'note', 'seance', 'salle']) if (!x[k]) delete x[k];
   r.notes = trier([...r.notes.filter((y) => y.id !== x.id), x]);
   enregistrer();
   return x;
@@ -42,4 +45,7 @@ export function retirerNote(id) { const r = reperes(); r.notes = r.notes.filter(
 export const noteRepere = (id) => reperes().notes.find((n) => n.id === id);
 export const notesDe = (id) => reperes().notes.filter((n) => n.repere === id);
 export const notesDuJour = (date) => reperes().notes.filter((n) => n.date === date && repere(n.repere));
+/** Notes d'un repère dans une salle, avec une heure, depuis une date. */
+export const notesSalle = (id, cle, depuis) => notesDe(id).filter((n) => n.salle === cle && n.heure && n.date >= depuis);
+export const quand = (n) => (n.heure ? `${n.heure}${n.fin ? ` → ${n.fin}` : ''}` : 'sans heure');
 export const notesSeance = (id) => reperes().notes.filter((n) => n.seance === id && repere(n.repere));

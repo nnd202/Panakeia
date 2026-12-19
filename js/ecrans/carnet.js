@@ -33,8 +33,7 @@ export function vueCarnet() {
     <h3 class="titre-section">Suivis</h3>
     <div class="menu">${ligneMenu('blessures', 'pansement', 'Blessures', actives.length ? `${actives.length} en cours · ${actives.map((b) => esc(b.nom)).join(', ')}` : S.blessures().length ? 'Aucune en cours' : 'Douleurs et gênes, jour après jour')}
       ${ligneMenu('maladies', 'thermometre', 'Maladies', M.ouvertes().length ? M.ouvertes().map((m) => `${esc(M.nomDe(m))} · ${resumeEtat(m).toLowerCase()}`).join(', ') : M.maladies().length ? 'Aucune en cours' : 'Rhume, gastro, migraine…')}
-      ${ligneMenu('long-cours', 'feuille', 'Au long cours', M.longcours().length ? M.longcours().map((c) => esc(c.nom)).join(', ') : 'Allergies, maladies chroniques')}
-      ${ligneMenu('reperes', 'repere', 'Repères', 'Pensées, états, imprévus')}</div>
+      ${ligneMenu('long-cours', 'feuille', 'Au long cours', M.longcours().length ? M.longcours().map((c) => esc(c.nom)).join(', ') : 'Allergies, maladies chroniques')}</div>
     <h3 class="titre-section">Mesures</h3>
     <div class="menu">${ligneMenu('mensurations', 'regle', 'Mensurations', mesures.length ? `Dernière : ${dateCourte(mesures.at(-1).date)}` : 'Poids, tour de taille…')}
       ${ligneMenu('tensions', 'coeur', 'Tension', releve ? 'Relevé en cours' : derniere ? `Dernière mesure : ${dateCourte(derniere.date)}` : 'Relevés à domicile')}</div>`;

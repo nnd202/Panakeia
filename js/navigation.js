@@ -19,7 +19,7 @@ import { vueCeQueJeNote, vueJournees, vueNuits, vueSemaineType } from './ecrans/
 import { vueReglages } from './ecrans/reglages.js';
 import { vueSalle, vueSalles } from './ecrans/salle.js';
 import { vueRecap, vueSeance } from './ecrans/seance.js';
-import { vueSplit } from './ecrans/split.js';
+import { vueSplit, vueSplitLecture } from './ecrans/split.js';
 import { vueStats } from './ecrans/stats.js';
 import { vueReleve, vueTension } from './ecrans/tension.js';
 import { liens } from './historique.js';
@@ -36,6 +36,7 @@ const ECRANS = [
   [/^#\/programmes$/, () => true, () => vueProgrammes(), () => '#/'],
   [/^#\/programme\/([^/]+)$/, (id) => S.programme(id), vueProgramme, () => '#/programmes'],
   [/^#\/split\/([^/]+)\/([^/]+)$/, (id, sp) => S.programme(id)?.splits.find((x) => x.id === sp), (sp, id) => vueSplit(S.programme(id), sp), (id) => `#/programme/${id}`],
+  [/^#\/lecture\/([^/]+)\/([^/]+)$/, (id, sp) => S.programme(id)?.splits.find((x) => x.id === sp), (sp, id) => vueSplitLecture(S.programme(id), sp), (id) => `#/p/${id}`],
   [/^#\/carnet$/, () => true, () => vueCarnet(), () => '#/'],
   [/^#\/reglages$/, () => true, () => vueReglages(), () => '#/'],
   [/^#\/reglages\/note$/, () => true, () => vueCeQueJeNote(), () => '#/reglages'],
@@ -44,7 +45,7 @@ const ECRANS = [
   [/^#\/maladie\/([^/]+)$/, (id) => M.maladie(id), vueMaladie, () => '#/maladies'],
   [/^#\/long-cours$/, () => true, () => vueLongCours(), () => '#/carnet'],
   [/^#\/condition\/([^/]+)$/, (id) => M.condition(id), vueCondition, () => '#/long-cours'],
-  [/^#\/reperes$/, () => true, () => vueReperes(), () => '#/carnet'],
+  [/^#\/reperes$/, () => true, () => vueReperes(), () => (S.salleActive() ? `#/salle/${S.salleActive().id}` : '#/salles')],
   [/^#\/repere\/([^/]+)$/, (id) => R.repere(id), vueRepere, () => '#/reperes'],
   [/^#\/nuits$/, () => true, () => vueNuits(), () => '#/carnet'],
   [/^#\/journees$/, () => true, () => vueJournees(), () => '#/carnet'],

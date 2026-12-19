@@ -60,6 +60,25 @@ export function vueSplit(p, sp) {
     <div class="pied"><button class="lien danger" data-action="supprimer-split" data-programme="${p.id}" data-split="${sp.id}">Supprimer ce split</button></div>`;
 }
 
+/** Split d'un programme terminé : on regarde, rien ne se lance ni ne se modifie. */
+export function vueSplitLecture(p, sp) {
+  flottant.innerHTML = '';
+  app.innerHTML = `
+    <header class="bandeau-tete seance" style="--c:${sp.couleur}">
+      <div class="bandeau-ligne">
+        <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
+        <div class="bandeau-titre"><small><span class="pastille-mini" style="--c:${sp.couleur}"></span>${esc(p.nom)} · en lecture</small><h1>${esc(sp.nom)}</h1></div>
+      </div>
+    </header>
+    ${blocVolume(sp.blocs.flatMap((b) => b.exos))}
+    <div class="blocs">${sp.blocs.map((b) => `<article class="bloc bloc-lecture"><div class="bloc-titres">${b.exos.map((e) => `
+        <div class="modele-exo"><span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${pastilleLiens(e)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
+          <small>${texteModele(e)}${e.mesure !== 'charge' ? ` · ${MESURES[e.mesure].toLowerCase()}` : ''}</small>
+          ${e.note ? `<small class="exo-note">${esc(e.note)}</small>` : ''}</div>`).join('')}
+        <small class="repos-lecture">${I.chrono} repos ${duree(b.repos)}</small></div></article>`).join('') || '<p class="vide">Ce split est vide.</p>'}</div>`;
+  window.scrollTo(0, 0);
+}
+
 // Nouvelle série du modèle : vide par défaut (valeur facultative, à saisir en séance).
 function valeursParDefaut() {
   return {};

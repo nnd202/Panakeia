@@ -1,10 +1,11 @@
 // Écran : salle.
 import * as S from '../store.js';
 import * as G from '../graph.js';
-import { dateNum } from '../calc.js';
+import * as R from '../reperes.js';
+import { aujourdhui, dateCourte, dateNum } from '../calc.js';
 import { heureCourte, vueSeance } from '../ecrans/seance.js';
 import { I } from '../icones.js';
-import { actions, aller, app, confirmerDeux, couche, esc, fermer, flottant, num, ouvrirFenetre, toast } from '../ui.js';
+import { U, actions, ajouterJours, aller, app, confirmerDeux, couche, esc, fermer, flottant, num, ouvrirFenetre, toast } from '../ui.js';
 
 // --- Fréquentation de la salle ------------------------------------------------------
 
@@ -112,9 +113,71 @@ export function vueSalles() {
   window.scrollTo(0, 0);
 }
 
+const ligne = (action, icone, titre, sous) => `<button class="ligne-menu" data-action="${action}">${I[icone]}<span><strong>${titre}</strong><small>${sous}</small></span><span class="chevron-droit">${I.droite}</span></button>`;
+const enHM = (m) => `${Math.floor(m / 60) % 24} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`;
+function texteOuverture(sa, d) {
+  if (!sa.horaires) return 'À renseigner';
+  const o = S.ouverture(sa, (d.getDay() + 6) % 7), m = d.getHours() * 60 + d.getMinutes();
+  if (!o) return "Fermé aujourd'hui";
+  if (o[0] === 0 && o[1] === 1440) return "Ouvert toute la journée";
+  return m < o[0] ? `Ouvre à ${enHM(o[0])}, jusqu'à ${enHM(o[1])}` : m >= o[1] ? `Fermé depuis ${enHM(o[1])}` : `Ouvert jusqu'à ${enHM(o[1])}`;
+}
+
+/** La frise : l'affluence, ou un repère à la fois, montré tel qu'il a été saisi. */
+function contenuFrise(sa, f, plage, ouvertures, maintenant) {
+  const l = R.actifs();
+  const choisi = l.find((t) => t.id === U.friseRepere) || null;
+  const limite = ajouterJours(aujourdhui(), -182);
+  const notes = choisi ? R.notesSalle(choisi.id, sa.cle, limite) : [];
+  const min = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3);
+  const commun = { jours: f.jours, debut: plage[0], fin: plage[1], pas: S.PAS_FRISE, ouvertures, maintenant: { j: (maintenant.getDay() + 6) % 7, min: maintenant.getHours() * 60 + maintenant.getMinutes() } };
+  const onglets = l.length ? `<div class="choix defile frise-choix" role="group" aria-label="Que montrer"><button class="puce ${choisi ? '' : 'choisi'}" data-action="frise-repere" data-id="">Affluence</button>${l.map((t) => `<button class="puce emoji ${choisi === t ? 'choisi' : ''}" data-action="frise-repere" data-id="${t.id}" aria-label="${esc(t.titre)}">${esc(t.emoji)}</button>`).join('')}</div>` : '';
+  if (choisi) return `${onglets}
+      <p class="graphe-titre">${esc(choisi.emoji)} <small>${notes.length ? `noté ${notes.length} fois ici sur les 6 derniers mois` : 'pas encore noté ici'}</small></p>
+      ${G.frise({ ...commun, saisies: notes.map((n) => ({ j: (new Date(`${n.date}T12:00:00`).getDay() + 6) % 7, de: min(n.heure), a: n.fin ? min(n.fin) : null, tip: `${dateCourte(n.date)}\n${R.quand(n)}${n.note ? `\n${n.note}` : ''}` })) })}
+      <p class="aide">Tes notes, telles que tu les as saisies. Trait fin : un moment sans heure de fin. Touche un créneau pour voir sa date.</p>
+      <button class="lien" data-action="marque" data-id="${choisi.id}">Voir et corriger les notes</button>`;
+  return `${onglets}
+      <p class="graphe-titre">Affluence dans ta zone <small>${f.seances ? `${f.seances} séance${f.seances > 1 ? 's' : ''} sur les 6 derniers mois${f.depuis ? ` · depuis le réaménagement du ${dateNum(f.depuis)}` : ''}` : 'pas encore de séance notée'}</small></p>
+      ${G.frise(commun)}
+      <div class="legende-affluence">${S.tranches().map((t, n) => `<span><i style="background:${G.COULEURS_AFFLUENCE[n]}"></i>${t}</span>`).join('')}<span><i class="jamais"></i>jamais vu</span></div>
+      <p class="aide">Couleur : nombre moyen de personnes, selon tes tranches. Entre ton arrivée et ton départ, l'affluence est estimée en ligne droite. Les anciennes notes en tranches comptent pour le milieu de leur tranche (approximatives). Plus une heure a été couverte par des séances, plus sa couleur est franche. Le trait marque maintenant.${sa.horaires ? ' Case vide : salle fermée.' : ''}</p>`;
+}
+export function choisirFrise(id) { U.friseRepere = id || null; const y = window.scrollY; vueSalle(salleDeLaPage()); window.scrollTo(0, y); }
+
+/** Horaires d'ouverture de la salle, jour par jour. */
+export function fenetreHoraires(sa) {
+  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const h = sa.horaires || JOURS.map(() => ['06:00', '22:00']);
+  ouvrirFenetre(`
+    <form>
+      <h2>Horaires <small>${esc(sa.nom)}</small></h2>
+      <div class="horaires">${JOURS.map((j, i) => `<div class="horaire ${h[i] ? '' : 'ferme'}" data-jour="${i}">
+        <label><input type="checkbox" name="o${i}" ${h[i] ? 'checked' : ''} aria-label="${j} : ouvert"><span class="lm-bascule"></span>${j}</label>
+        <span class="horaire-heures"><input type="time" name="a${i}" value="${h[i]?.[0] || '06:00'}" aria-label="${j}, ouverture"><i>–</i><input type="time" name="b${i}" value="${h[i]?.[1] || '22:00'}" aria-label="${j}, fermeture"></span><em>Fermé</em></div>`).join('')}</div>
+      <button type="button" class="lien" data-f="copier">Mettre les heures du lundi partout</button>
+      <p class="aide">Ouvert 24 h sur 24 : mets 00:00 et 00:00. La frise suit ces horaires.</p>
+      <button class="btn btn-principal btn-large">Enregistrer</button>
+      ${sa.horaires ? '<div class="actions-sec"><button type="button" class="lien danger" data-f="effacer">Effacer les horaires</button></div>' : ''}
+    </form>`, (fd) => {
+    const l = JOURS.map((_, i) => (fd.has(`o${i}`) ? [fd.get(`a${i}`), fd.get(`b${i}`)] : null));
+    const ko = l.findIndex((x) => x && (!x[0] || !x[1]));
+    if (ko >= 0) return toast(`${JOURS[ko]} : il manque une heure`);
+    if (!l.some(Boolean)) return toast('Garde au moins un jour ouvert');
+    S.definirHoraires(sa.id, l); fermer(); vueSalle(sa); return toast('Horaires enregistrés');
+  });
+  const f = couche.querySelector('form');
+  f.addEventListener('change', (ev) => { if (ev.target.type === 'checkbox') ev.target.closest('.horaire').classList.toggle('ferme', !ev.target.checked); });
+  f.querySelector('[data-f="copier"]').onclick = () => { for (let i = 1; i < 7; i++) { f.elements[`a${i}`].value = f.elements.a0.value; f.elements[`b${i}`].value = f.elements.b0.value; } toast('Heures copiées'); };
+  const ef = f.querySelector('[data-f="effacer"]');
+  if (ef) ef.onclick = () => { if (!confirmerDeux(ef)) return; S.definirHoraires(sa.id, null); fermer(); vueSalle(sa); };
+}
+
 export function vueSalle(sa) {
   flottant.innerHTML = '';
-  const f = S.frequentation(undefined, sa.cle);
+  const plage = S.plageFrise(sa);
+  const f = S.frequentation(undefined, sa.cle, plage);
+  const ouvertures = sa.horaires ? sa.horaires.map((_, j) => S.ouverture(sa, j)) : null;
   const maintenant = new Date();
   const active = S.salleActive()?.id === sa.id;
   app.innerHTML = `
@@ -125,12 +188,8 @@ export function vueSalle(sa) {
       </div>
       ${actions([...(sa.lien ? [['itineraire', 'lieu', 'Itinéraire']] : []), ['modifier-salle', 'crayon', 'Modifier'], ['reglages-affluence', 'reglages', 'Tranches'], ['mes-salles', 'liste', 'Mes salles']])}
     </header>
-    <div class="carte-graphe">
-      <p class="graphe-titre">Affluence dans ta zone <small>${f.seances ? `${f.seances} séance${f.seances > 1 ? 's' : ''} sur les 6 derniers mois${f.depuis ? ` · depuis le réaménagement du ${dateNum(f.depuis)}` : ''}` : 'pas encore de séance notée'}</small></p>
-      ${G.frise({ jours: f.jours, tranches: S.tranches(), debut: S.DEBUT_FRISE, fin: S.FIN_FRISE, pas: S.PAS_FRISE, maintenant: { j: (maintenant.getDay() + 6) % 7, min: maintenant.getHours() * 60 + maintenant.getMinutes() } })}
-      <div class="legende-affluence">${S.tranches().map((t, n) => `<span><i style="background:${G.COULEURS_AFFLUENCE[n]}"></i>${t}</span>`).join('')}<span><i class="jamais"></i>jamais vu</span></div>
-      <p class="aide">Couleur : nombre moyen de personnes, selon tes tranches. Entre ton arrivée et ton départ, l'affluence est estimée en ligne droite. Les anciennes notes en tranches comptent pour le milieu de leur tranche (approximatives). Plus une heure a été couverte par des séances, plus sa couleur est franche. Le trait marque maintenant.</p>
-    </div>
+    <div class="carte-graphe" data-frise-salle>${contenuFrise(sa, f, plage, ouvertures, maintenant)}</div>
+    <div class="menu">${ligne('horaires-salle', 'chrono', 'Horaires', texteOuverture(sa, maintenant))}${ligne('reperes', 'repere', 'Repères', R.actifs().length ? `${R.actifs().length} repère${R.actifs().length > 1 ? 's' : ''} · créer, revoir les notes` : 'Un emoji pour noter un moment')}</div>
     ${f.seances || !active ? '' : '<p class="vide">Pendant une séance, compte les personnes de ta zone dans « Affluence en arrivant » (au-dessus du premier exercice) puis dans « Affluence en partant » (après le dernier) et touche Noter : l\'heure est prise avec.</p>'}
     <div class="carte-texte salle-infos">
       ${sa.lien ? '' : '<p class="aide">Pas de lien Google Maps : touche Modifier pour en ajouter un.</p>'}

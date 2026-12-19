@@ -25,7 +25,7 @@ import { fenetreListeMuscles } from './ecrans/muscles.js';
 import { filtreNutrition, vueNutrition } from './ecrans/nutrition.js';
 import { choixCouleurSplit, fenetreBascule, vueProgramme } from './ecrans/programmes.js';
 import { fenetreAliment, fenetreChoixAliment, fenetreComplement, fenetreElement, fenetreIngredient, fenetreNomAssemblage, fenetrePerso, fenetreRiches, grammesPortion, majRiches, vueAssemblage, vueRoutine } from './ecrans/routine.js';
-import { affluenceOuverte, fenetreHeureAffluence, fenetrePointAffluence, fenetreReglagesAffluence, fenetreSalle, salleDeLaPage, valeurCompteur, vueSalle } from './ecrans/salle.js';
+import { affluenceOuverte, choisirFrise, fenetreHoraires, fenetreHeureAffluence, fenetrePointAffluence, fenetreReglagesAffluence, fenetreSalle, salleDeLaPage, valeurCompteur, vueSalle } from './ecrans/salle.js';
 import { exporterTout, revenirAvantImport, vueIllisible } from './ecrans/sauvegarde.js';
 import { basculerVeille, actifs, active, basculerChrono, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
 import { cxSplit, fenetreModeleExo, fenetreModeleRepos, vueSplit } from './ecrans/split.js';
@@ -121,11 +121,14 @@ app.addEventListener('click', (ev) => {
     case 'voir-salle': return aller(`#/salle/${d.id}`);
     case 'nouvelle-salle': return fenetreSalle(null);
     case 'modifier-salle': { const sa = salleDeLaPage(); return sa && fenetreSalle(sa, () => vueSalle(S.salle(sa.id))); }
+    case 'horaires-salle': { const sa = salleDeLaPage(); return sa && fenetreHoraires(sa); }
+    case 'frise-repere': return choisirFrise(d.id);
     case 'activer-salle': S.activerSalle(d.id); toast('Salle active'); return vueSalle(S.salle(d.id));
     case 'clore-salle': S.cloreSalle(d.id); toast('Salle close : ses notes sont gardées'); return vueSalle(S.salle(d.id));
     case 'reglages-affluence': { const sa = salleDeLaPage(); return sa && fenetreReglagesAffluence(sa); }
     case 'gerer-muscles': return fenetreListeMuscles();
     case 'ouvrir-programme': return aller(`#/p/${d.id}`);
+    case 'lire-split': return aller(`#/lecture/${d.programme}/${d.split}`);
     case 'configurer': return aller(`#/programme/${d.id}`);
     case 'stats': return aller(`#/stats/${d.id}`);
     case 'couloir': return fenetreCouloir(U.derniersCouloirs.find((c) => c.id === d.id));

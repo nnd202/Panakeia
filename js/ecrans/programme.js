@@ -50,7 +50,7 @@ export function vuePrincipale(p) {
         <span>${texteNbSeances(p) || '0 séance'}</span>
         <span>${p.debut ? `${p.fin ? `du ${dateCourte(p.debut)} au ${dateCourte(p.fin)}` : `depuis le ${dateCourte(p.debut)}`}` : 'pas encore commencé'}</span>
       </div>
-      ${actions([['configurer', 'reglages', 'Configurer', `data-id="${p.id}"`], ['calendrier', 'calendrier', 'Calendrier', `data-id="${p.id}"`], ['stats', 'stats', 'Stats', `data-id="${p.id}"`]])}
+      ${actions([...(p.statut === 'termine' ? [] : [['configurer', 'reglages', 'Configurer', `data-id="${p.id}"`]]), ['calendrier', 'calendrier', 'Calendrier', `data-id="${p.id}"`], ['stats', 'stats', 'Stats', `data-id="${p.id}"`]])}
     </header>
 
     ${p.statut !== 'termine' ? rappelsBlessures() : ''}
@@ -85,13 +85,22 @@ export function vuePrincipale(p) {
         }).join('')}
       </ul>` : ''}
 
+    ${p.statut === 'termine' && p.splits.length ? `
+      <h3 class="titre-section">Splits</h3>
+      <ul class="pool">${p.splits.map((sp) => {
+        const exos = sp.blocs.flatMap((b) => b.exos), n = exos.reduce((t, e) => t + seriesExo(e), 0);
+        return `<li><button class="split split-lecture" data-action="lire-split" data-programme="${p.id}" data-split="${sp.id}" style="--c:${sp.couleur}">
+          <span class="split-texte"><strong>${esc(sp.nom)}</strong><small>${exos.length ? `${exos.length} exercice${exos.length > 1 ? 's' : ''}${n ? ` · ${n} séries` : ''}` : 'Vide'}</small></span><span class="chevron-droit">${I.droite}</span></button></li>`;
+      }).join('')}</ul>` : ''}
+
     ${p.splits.some((sp) => sp.blocs.length) ? `<details class="tour-splits"><summary>Séries par muscle <small>un tour de tes ${p.splits.length} splits</small><span class="chevron-droit">${I.bas}</span></summary>
       ${blocVolume(p.splits.flatMap((sp) => sp.blocs.flatMap((b) => b.exos)))}</details>` : ''}
     ${p.debut ? `
       <div class="titre-ligne"><h3 class="titre-section">Séances et activités</h3>
         ${actif ? `<button class="lien petit" data-action="activite">${I.plus} Activité libre</button>` : ''}</div>
       ${chrono.length ? `<ul class="historique">${chrono.slice().reverse().map(ligneChronologie).join('')}</ul>`
-        : '<p class="vide">Tes séances terminées et tes activités libres (rando, vélo…) apparaîtront ici, par date.</p>'}` : ''}`;
+        : '<p class="vide">Tes séances terminées et tes activités libres (rando, vélo…) apparaîtront ici, par date.</p>'}` : ''}
+    ${p.statut === 'termine' ? `<div class="pied"><button class="lien discret" data-action="configurer" data-id="${p.id}">Modifier ce programme terminé</button></div>` : ''}`;
 
   if (U.recapAOuvrir) {
     const id = U.recapAOuvrir;

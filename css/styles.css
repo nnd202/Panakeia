@@ -1236,3 +1236,34 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .ligne-menu > .emoji-ligne:not(.chevron-droit):not(.lm-bascule) { flex: none; font-size: 22px; width: 28px; align-items: center; }
 .premier-menu { margin-top: 14px; }
 .types.trois { grid-template-columns: repeat(3, 1fr); }
+
+.split-lecture { width: 100%; text-align: left; padding: 10px 12px 10px 18px; min-height: 54px; }
+.bloc-lecture { padding: 12px 14px; }
+.bloc-lecture .modele-exo { pointer-events: none; }
+.repos-lecture { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--texte-3); font-size: 12.5px; }
+.repos-lecture svg { width: 14px; height: 14px; }
+.ligne-repere { display: flex; align-items: center; padding-right: 10px; }
+.ligne-repere + .ligne-repere { border-top: 1px solid var(--trait); }
+.ligne-repere > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 14px; text-align: left; font-variant-numeric: tabular-nums; }
+.ligne-repere b { font-size: 21px; }
+.ligne-repere .btn-petit { color: var(--accent); background: #fff; min-height: 38px; }
+.frise-choix { margin: 0 -2px 10px; }
+.frise-choix .puce { min-height: 40px; }
+.frise-choix .emoji { font-size: 19px; padding: 0 12px; }
+.frise-choix .emoji.choisi { background: var(--pale); border-color: var(--a); }
+.carte-graphe + .menu { margin-top: 12px; }
+.horaires { margin: 10px 0 4px; }
+.horaire { display: flex; align-items: center; gap: 8px; min-height: 50px; border-top: 1px solid var(--trait); }
+.horaire:first-child { border-top: 0; }
+.horaire label { flex: 1; display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; min-height: 44px; }
+.horaire label input { position: absolute; opacity: 0; }
+.horaire .lm-bascule { width: 36px; height: 22px; border-radius: 99px; background: var(--trait); position: relative; flex: none; }
+.horaire .lm-bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.horaire input:checked + .lm-bascule { background: var(--degrade); }
+.horaire input:checked + .lm-bascule::after { transform: translateX(14px); }
+.horaire-heures { display: flex; align-items: center; gap: 4px; }
+.horaire-heures input { width: 92px; border: 1.5px solid var(--trait); border-radius: 10px; background: var(--fond); padding: 8px 6px; font: inherit; font-size: 15px; color: var(--texte); text-align: center; }
+.horaire-heures i { color: var(--texte-3); }
+.horaire em { display: none; font-style: normal; color: var(--texte-3); font-size: 14px; padding-right: 8px; }
+.horaire.ferme .horaire-heures { display: none; }
+.horaire.ferme em { display: block; }

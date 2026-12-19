@@ -1123,14 +1123,30 @@ export function effacerAffluence(s, moment) {
   enregistrer();
 }
 
+/** Horaires d'une salle : salle.horaires = 7 jours (lundi d'abord), chacun ['HH:MM', 'HH:MM'] ou null (fermé). Absent : inconnus. */
+const enMin = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+export function definirHoraires(id, horaires) { const x = salle(id); if (horaires) x.horaires = horaires; else delete x.horaires; enregistrer(); }
+/** [ouverture, fermeture] en minutes pour un jour (0 = lundi) ; null si fermé. Une fermeture à minuit ou après compte jusqu'à minuit. */
+export function ouverture(sa, j) {
+  const h = sa?.horaires?.[j];
+  if (!h) return null;
+  const a = enMin(h[0]), b = enMin(h[1]);
+  return [a, b <= a ? 1440 : b];
+}
+/** Heures montrées sur la frise : celles de la salle, sinon 6 h – 22 h. */
+export function plageFrise(sa) {
+  const l = sa?.horaires ? sa.horaires.map((_, j) => ouverture(sa, j)).filter(Boolean) : [];
+  return l.length ? [Math.floor(Math.min(...l.map((x) => x[0])) / 60) * 60, Math.ceil(Math.max(...l.map((x) => x[1])) / 60) * 60] : [DEBUT_FRISE, FIN_FRISE];
+}
+
 export const DEBUT_FRISE = 6 * 60, FIN_FRISE = 22 * 60, PAS_FRISE = 10;
-const NB_CASES = (FIN_FRISE - DEBUT_FRISE) / PAS_FRISE;
 
 /**
  * Frise par jour de la semaine (lundi d'abord), cases de 10 min de 6 h à 22 h :
  * [{ n (séances qui couvrent la case), moy (rang moyen de tranche) }]. Calcul sur les 6 derniers mois.
  */
-export function frequentation(jour = aujourdhui(), cle = cleSalle()) {
+export function frequentation(jour = aujourdhui(), cle = cleSalle(), [debut, fin] = [DEBUT_FRISE, FIN_FRISE]) {
+  const NB_CASES = (fin - debut) / PAS_FRISE;
   const depuis = zoneDepuis(cle);
   const limite = new Date(`${jour}T12:00:00`); limite.setDate(limite.getDate() - 182);
   const jours = Array.from({ length: 7 }, () => Array.from({ length: NB_CASES }, () => ({ n: 0, somme: 0, approx: 0 })));
@@ -1148,7 +1164,7 @@ export function frequentation(jour = aujourdhui(), cle = cleSalle()) {
     const approx = pts.some((p) => p.approx);
     const premier = ms[0], dernier = ms[ms.length - 1];
     for (let k = 0; k < NB_CASES; k++) {
-      const c = DEBUT_FRISE + (k + 0.5) * PAS_FRISE;
+      const c = debut + (k + 0.5) * PAS_FRISE;
       let v = null;
       if (dernier.m > premier.m && c >= premier.m && c <= dernier.m) {
         const i = ms.findIndex((q, idx) => idx < ms.length - 1 && c >= q.m && c <= ms[idx + 1].m);

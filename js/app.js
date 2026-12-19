@@ -11,6 +11,8 @@ import { choisirJour, vueAccueil } from './ecrans/accueil.js';
 import { fenetreActivite, fenetreDate } from './ecrans/activites.js';
 import { fenetreBlessure, fenetrePointBlessure, fenetreReposPasse, fenetreReprise, vueBlessure } from './ecrans/blessures.js';
 import { calToucherJour, vueCalendrier } from './ecrans/calendrier.js';
+import * as M from './maladies.js';
+import { fenetreCondition, fenetreDateEtape, fenetreEtape, fenetreMaladie, fenetrePointMaladie, fenetrePoussee } from './ecrans/maladies.js';
 import { montrer } from './quotidien.js';
 import { choisirSemaine, fenetreJournee, fenetreNuit, fenetreType } from './ecrans/quotidien.js';
 import { fenetreNoter } from './ecrans/carnet.js';
@@ -36,6 +38,7 @@ import { U, aaaammjj, aller, app, appliquerCouleur, confirmerDeux, couche, fenet
 // --- Actions ------------------------------------------------------------------------
 
 app.addEventListener('pointerdown', activerGlisser);
+couche.addEventListener('pointerdown', activerGlisser);
 
 app.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-action]');
@@ -54,6 +57,26 @@ app.addEventListener('click', (ev) => {
     case 'type-jour': return fenetreType(d.date);
     case 'nuit': return fenetreNuit(d.date);
     case 'journee': return fenetreJournee(d.date);
+    case 'maladies': return aller('#/maladies');
+    case 'nouvelle-maladie': return fenetreMaladie(null);
+    case 'maladie': return aller(`#/maladie/${d.id}`);
+    case 'modifier-maladie': return fenetreMaladie(M.maladie(d.id));
+    case 'point-maladie': return fenetrePointMaladie(M.maladie(d.id), null);
+    case 'editer-point-maladie': { const m = M.maladie(d.id); return fenetrePointMaladie(m, m.points.find((x) => x.id === d.point)); }
+    case 'etape-maladie': return fenetreEtape(M.maladie(d.id), d.etat);
+    case 'date-etape': return fenetreDateEtape(M.maladie(d.id), +d.i);
+    case 'pdf-maladie': { const m = M.maladie(d.id); return partagerPdf(`Suivi ${M.nomDe(m)}`, () => D.pdfMaladie(m)); }
+    case 'supprimer-maladie':
+      if (confirmerDeux(el)) { M.supprimerMaladie(d.id); toast('Suivi supprimé'); aller('#/maladies'); }
+      return undefined;
+    case 'long-cours': return aller('#/long-cours');
+    case 'nouvelle-condition': return fenetreCondition(null);
+    case 'condition': return aller(`#/condition/${d.id}`);
+    case 'modifier-condition': return fenetreCondition(M.condition(d.id));
+    case 'poussee': { const c = M.condition(d.id); return fenetrePoussee(c, c.poussees.find((x) => x.id === d.poussee)); }
+    case 'supprimer-condition':
+      if (confirmerDeux(el)) { M.supprimerCondition(d.id); toast('Fiche supprimée'); aller('#/long-cours'); }
+      return undefined;
     case 'nuits': return aller('#/nuits');
     case 'journees': return aller('#/journees');
     case 'ce-que-je-note': return aller('#/reglages/note');

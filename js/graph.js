@@ -86,7 +86,7 @@ export function ressenti(items) {
  * jours : nombre de jours affichés ; points : [{ j, y, tip }] ; seances : [{ j, couleur, tip, libre }] ;
  * periode : [jDebut, jFin] (zone teintée du suivi) ; etiquettes : [{ j, texte }].
  */
-export function suiviBlessure({ jours, points, seances, periode, etiquettes, traces = null, ronds: avecRonds = true }) {
+export function suiviBlessure({ jours, points, seances, periode, etiquettes, traces = null, ronds: avecRonds = true, fonds = null }) {
   const L = 320, g = 30, d = 12, h = 10, hc = 112, rang = 9;
   const parJour = new Map();
   seances.forEach((x) => parJour.set(x.j, (parJour.get(x.j) || 0) + 1));
@@ -96,7 +96,7 @@ export function suiviBlessure({ jours, points, seances, periode, etiquettes, tra
   const X = (j) => g + ((j + 0.5) * (L - g - d)) / jours;
   const Y = (v) => h + hc * (1 - v / 10);
   const pas = (L - g - d) / jours;
-  const fond = `<rect x="${g + periode[0] * pas}" y="${h}" width="${Math.max(pas, (periode[1] - periode[0] + 1) * pas)}" height="${hc}" fill="#e9f4f5"/>`;
+  const fond = fonds ? fonds.map((f) => `<rect x="${g + f.de * pas}" y="${h}" width="${Math.max(pas, (f.a - f.de + 1) * pas)}" height="${hc}" fill="${f.couleur}"/>`).join('') : `<rect x="${g + periode[0] * pas}" y="${h}" width="${Math.max(pas, (periode[1] - periode[0] + 1) * pas)}" height="${hc}" fill="#e9f4f5"/>`;
   const grille = [0, 5, 10].map((v) => `<line x1="${g}" x2="${L - d}" y1="${Y(v)}" y2="${Y(v)}" stroke="${GRILLE}" stroke-width="1"/>
     <text x="${g - 6}" y="${Y(v) + 3.5}" text-anchor="end" font-size="10.5" fill="${TEXTE}">${v}</text>`).join('');
   // traces : morceaux [{ style: plein | repos | incertain, pts: [{ j, y }] }] ; repos = trait fin clair à 0.

@@ -9,6 +9,7 @@ import { STATUTS, texteNbSeances } from '../ecrans/programme.js';
 import { I } from '../icones.js';
 import { actions, aller, app, couche, esc, fermer, flottant, ouvrirFenetre, partagerFichier, toast } from '../ui.js';
 
+/** Ici on prépare et on modifie ; le programme en cours s'utilise depuis la carte de l'accueil. Un programme terminé s'ouvre pour être revu, avec ses stats. */
 export function vueProgrammes() {
   flottant.innerHTML = '';
   const tous = S.get().programmes;
@@ -16,8 +17,8 @@ export function vueProgrammes() {
     const faits = texteNbSeances(p);
     const splits = `${p.splits.length} split${p.splits.length > 1 ? 's' : ''}`;
     const dates = p.debut ? (p.fin ? `${dateCourte(p.debut)} → ${dateCourte(p.fin)}` : `depuis le ${dateCourte(p.debut)}`) : '';
-    const infos = { 'en-cours': ['Suivre', faits, dates], preparation: ['Continuer', splits], termine: ['Revoir', faits, dates] }[p.statut];
-    return `<li><button class="carte-programme ${p.statut}" data-action="${p.statut === 'preparation' ? 'programme' : 'ouvrir-programme'}" data-id="${p.id}">
+    const infos = { 'en-cours': ['Modifier', splits, dates], preparation: ['Préparer', splits], termine: ['Revoir', faits, dates] }[p.statut];
+    return `<li><button class="carte-programme ${p.statut}" data-action="${p.statut === 'termine' ? 'ouvrir-programme' : 'programme'}" data-id="${p.id}">
       <span class="cp-texte"><strong>${esc(p.nom)}</strong><small>${infos.filter(Boolean).join(' · ')}</small></span>
       <span class="chevron-droit">${I.droite}</span>
     </button></li>`;
@@ -29,7 +30,7 @@ export function vueProgrammes() {
     <header class="bandeau-tete">
       <div class="bandeau-ligne">
         <button class="btn-icone sur-couleur" data-action="retour" aria-label="Retour">${I.retour}</button>
-        <div class="bandeau-titre"><small>Préparer, suivre, revoir</small><h1>Programmes</h1></div>
+        <div class="bandeau-titre"><small>Préparer, modifier, revoir</small><h1>Programmes</h1></div>
       </div>
     </header>
     ${section('en-cours', 'En cours')}

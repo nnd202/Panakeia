@@ -1,6 +1,7 @@
 // Documents PDF, générés seulement à la demande (au toucher du bouton) puis partagés :
 // l'appli n'en garde aucun. Sobres, couleur très discrète, sans nom.
 import * as S from './store.js';
+import * as M from './maladies.js';
 import * as ST from './stats.js';
 import { Mise, SERIES, GRIS, ACCENT } from './pdf.js';
 import { dateCourte, dateNum, kg, aujourdhui, duree, dureeSeance, texteSerie, seriesExo, seriesParMuscle, MESURES, bilan } from './calc.js';
@@ -355,3 +356,38 @@ export function pdfBlessure(b) {
   return doc.octets();
 }
 const CLAIR_ACT = '#b9c0c7';
+
+// --- Suivi de maladie -------------------------------------------------------------------
+
+/** Étapes, intensité, symptômes et température, séances : des faits, dans l'ordre. */
+export function pdfMaladie(m) {
+  const debut = M.debutDe(m), fin = M.finDe(m) || aujourdhui();
+  const b = M.bilanMaladie(m);
+  const doc = nouveau(`Suivi · ${M.nomDe(m)}`, `${M.TYPES[m.type]} · du ${dateNum(debut)} au ${M.finDe(m) ? dateNum(fin) : `${dateNum(fin)} (en cours)`}`);
+  const { seances, libres } = S.activiteEntre(debut, fin);
+  doc.section('En bref');
+  doc.chiffres([
+    { titre: 'Malade', valeur: pluriel(b.malade, 'jour') },
+    { titre: 'Convalescence', valeur: pluriel(b.convalescence, 'jour') },
+    { titre: 'Pic', valeur: b.pic == null ? '–' : `${b.pic}/10`, sous: pluriel(m.points.length, 'point') },
+    { titre: 'Température maximum', valeur: b.temperature ? `${dec(b.temperature)} °C` : '–' },
+  ]);
+  if (m.note) doc.texte(m.note, { taille: 8.8, couleur: GRIS });
+  if (m.points.length > 1) {
+    doc.section('Intensité', '0 rien · 10 cloué au lit · carrés : séances');
+    const enJours = (date, heure) => ecart(debut, date) + (heure ? (+heure.slice(0, 2) * 60 + +heure.slice(3, 5)) / 1440 : 0.5);
+    const dates = [...new Set(m.points.map((x) => x.date))];
+    doc.courbe({ series: [{ points: m.points.map((x) => ({ x: enJours(x.date, x.heure), y: x.intensite })), couleur: '#b07a62' }],
+      bande: [...seances.map((x) => ({ x: enJours(x.date, hm(x.debut)), couleur: x.couleur })), ...libres.map((x) => ({ x: enJours(x.date, x.heureDebut), couleur: CLAIR_ACT }))],
+      etiquettesX: dates.map((d) => ({ x: ecart(debut, d) + 0.5, t: dateCourte(d, false) })), yMin: 0, yMax: 10, hauteur: 120 });
+  }
+  doc.section('Étapes');
+  doc.tableau([{ titre: 'Étape', l: 1.5 }, { titre: 'Depuis le', l: 1.5 }, { titre: 'Durée', l: 1.5 }], m.etapes.map((e) => { const p = M.periodes(m).find((x) => x.de === e.depuis); return [{ t: M.ETATS[e.etat], gras: true }, dateNum(e.depuis), p ? pluriel(p.jours, 'jour') : '']; }));
+  if (m.points.length) {
+    doc.section('Points');
+    doc.tableau([{ titre: 'Date', l: 1.1 }, { titre: 'Heure', l: 0.6 }, { titre: 'Intensité', l: 0.8 }, { titre: 'Température', l: 1 }, { titre: 'Symptômes et note', l: 3.6 }],
+      m.points.map((x) => [dateNum(x.date), x.heure || '', { t: `${x.intensite}/10`, gras: true }, x.temperature ? `${dec(x.temperature)} °C` : '', [x.symptomes?.join(', '), x.note].filter(Boolean).join(' · ')]));
+  }
+  doc.note("Points notés par la personne (intensité ressentie de 0 à 10). Séances issues de l'appli Panakeia. Aucune interprétation.");
+  return doc.octets();
+}

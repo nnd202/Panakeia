@@ -551,7 +551,7 @@ button.bloc-temps .crayon svg { width: 11px; height: 11px; }
 .ajout-idee svg { width: 18px; height: 18px; }
 .pioche .titre-section { margin-top: 12px; }
 .liste-cats { list-style: none; padding: 0; margin: 6px 0 12px; display: flex; flex-direction: column; gap: 6px; }
-.liste-cats li { display: grid; grid-template-columns: 1fr 32px 32px 32px; gap: 4px; align-items: center; }
+.liste-cats li { display: grid; grid-template-columns: 34px 1fr 36px; gap: 4px; align-items: center; }
 .cat-nom { text-align: left; padding: 10px 12px; border-radius: 10px; background: var(--fond); font-weight: 600; }
 .cat-nom small { color: var(--texte-3); font-weight: 500; margin-left: 4px; }
 .bloc-idee .bloc-titres { padding-left: 14px; }
@@ -1202,3 +1202,21 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .alerte-ecriture[hidden] { display: none; }
 .alerte-ecriture span { flex: 1; }
 .alerte-ecriture .btn { flex: none; color: #a6453a; }
+
+/* Maladies et long cours */
+.choix-type .puce { min-height: 40px; border-color: transparent; }
+.autre-symptome { margin-top: 8px; }
+.chiffres-maladie { margin-top: 12px; }
+.etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 13px; background: #e6ecef; }
+.etapes button { min-height: 42px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--texte-2); }
+.etapes .choisi { background: var(--degrade); color: #fff; }
+.etapes + .aide { margin: 8px 4px 0; }
+.etapes-dates { margin-top: 10px; }
+.etapes-dates .ligne-menu { min-height: 46px; }
+.ligne-menu > .etape-date:not(.chevron-droit):not(.lm-bascule) { flex: none; color: var(--texte-2); font-size: 13px; }
+.note-sante { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--rayon); background: #fdf3e6; color: #6d4f22; font-size: 13.5px; }
+.texte-libre { white-space: pre-line; }
+.menu.dans-fenetre + .titre-choix { margin: 14px 0 0; }
+.menu.dans-fenetre + .titre-choix + .types { margin-top: 6px; }
+.liste-cats .poignee { width: 34px; height: 44px; margin: 0; }
+.liste-cats li.glisse { background: #fff; border-radius: 10px; position: relative; }

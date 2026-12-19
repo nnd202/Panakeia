@@ -138,7 +138,7 @@ export function vueAccueil() {
     <section class="carte-jours" aria-label="Les jours">${bandeauJours()}<div data-detail-jour>${detailJour()}</div></section>
     ${carteEnCours()}
     <div class="portes">
-      ${tuile('programmes', 'haltere', 'Programmes', 'Préparer, revoir')}
+      ${tuile('programmes', 'haltere', 'Programmes', 'Préparer, modifier')}
       ${tuile('carnet', 'carnet', 'Carnet', 'Suivis, mesures')}
       ${tuile('nutrition', 'feuille', 'Nutrition', 'Ma routine', 'verte')}
       ${tuile('salle', 'lieu', 'Salle', salle ? esc(salle.nom) : 'Fréquentation')}

@@ -256,12 +256,11 @@ export function fenetreCategories() {
   ouvrirFenetre(`
     <form>
       <h2>Catégories</h2>
-      <p class="aide">L'ordre ici est celui de la page des idées. Supprimer une catégorie garde ses idées, sans catégorie.</p>
-      <ul class="liste-cats">${categories.map((c, k) => `
+      <p class="aide">Glisse les points pour les ranger : c'est l'ordre de la page Mes exos. Supprimer une catégorie garde ses idées, sans catégorie.</p>
+      <ul class="liste-cats" data-liste="categories">${categories.map((c) => `
         <li data-id="${c.id}">
+          <span class="poignee" data-glisser aria-label="Déplacer ${esc(c.nom)}">${I.poignee}</span>
           <button type="button" class="cat-nom" data-f="renommer">${esc(c.nom)} <small>${nb(c.id)}</small></button>
-          <button type="button" class="btn-icone petit" data-f="monter" ${k ? '' : 'disabled'} aria-label="Monter">${I.haut}</button>
-          <button type="button" class="btn-icone petit" data-f="descendre" ${k < categories.length - 1 ? '' : 'disabled'} aria-label="Descendre">${I.bas}</button>
           <button type="button" class="btn-icone petit" data-f="supprimer" aria-label="Supprimer">${I.croix}</button>
         </li>`).join('') || '<li class="vide">Aucune catégorie.</li>'}</ul>
       <label class="champ"><span>Nouvelle catégorie</span><input name="nom" autocomplete="off" autocapitalize="sentences" placeholder="Jambes, Pecs, Boxe…"></label>
@@ -271,17 +270,13 @@ export function fenetreCategories() {
     if (!n) return fermer();
     S.categorieIdee(n); fenetreCategories(); vueIdeesSiOuverte();
   });
+  couche.querySelector('.liste-cats').addEventListener('range', () => vueIdeesSiOuverte());
   couche.querySelector('.liste-cats').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-f]');
     if (!b) return;
     const id = b.closest('li').dataset.id;
     const c = categories.find((x) => x.id === id);
-    const k = categories.indexOf(c);
     if (b.dataset.f === 'renommer') return fenetreNom('Catégorie', c.nom, '', (n) => { c.nom = majuscule(n); S.enregistrer(); fenetreCategories(); vueIdeesSiOuverte(); });
-    if (b.dataset.f === 'monter' || b.dataset.f === 'descendre') {
-      const j = k + (b.dataset.f === 'monter' ? -1 : 1);
-      [categories[k], categories[j]] = [categories[j], categories[k]];
-    }
     if (b.dataset.f === 'supprimer') {
       if (!confirmerDeux(b)) return;
       S.supprimerCategorie(id);

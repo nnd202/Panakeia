@@ -10,6 +10,7 @@ export function activerGlisser(ev) {
   const item = poignee.closest('[data-id]');
   const liste = item?.parentElement;
   if (!liste?.dataset.liste) return;
+  const fenetre = liste.closest('.fenetre'); // liste dans un panneau : c'est lui qui défile
   ev.preventDefault();
   item.classList.add('glisse');
   document.body.classList.add('en-glisse');
@@ -48,16 +49,17 @@ export function activerGlisser(ev) {
   // Défilement automatique près des bords de l'écran.
   const boucle = () => {
     if (!defile) return;
-    window.scrollBy(0, defile);
+    (fenetre || window).scrollBy(0, defile);
     placer(derniereY);
     requestAnimationFrame(boucle);
   };
   const suivre = (e) => {
     derniereY = e.clientY;
     placer(e.clientY);
-    const h = window.innerHeight;
+    const bord = fenetre?.getBoundingClientRect();
+    const haut = bord ? bord.top : 0, h = bord ? Math.min(bord.bottom, window.innerHeight) : window.innerHeight;
     const avant = defile;
-    defile = e.clientY < 70 ? -8 : e.clientY > h - 110 ? 8 : 0;
+    defile = e.clientY < haut + 70 ? -8 : e.clientY > h - (bord ? 70 : 110) ? 8 : 0;
     if (defile && !avant) requestAnimationFrame(boucle);
   };
   const lacher = () => {
@@ -75,7 +77,11 @@ export function activerGlisser(ev) {
     const ids = [...liste.children].map((x) => x.dataset.id);
     const trier = (arr) => arr.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     if (liste.dataset.liste === 'splits') S.ordonnerSplits(liste.dataset.programme, ids);
-    else if (liste.dataset.liste === 'modele') {
+    else if (liste.dataset.liste === 'muscles' || liste.dataset.liste === 'categories') {
+      trier(liste.dataset.liste === 'muscles' ? S.muscles() : S.idees().categories);
+      S.enregistrer();
+      if (liste.dataset.liste === 'categories') liste.dispatchEvent(new CustomEvent('range'));
+    } else if (liste.dataset.liste === 'modele') {
       trier(S.programme(liste.dataset.programme).splits.find((x) => x.id === liste.dataset.split).blocs);
       S.enregistrer();
     } else {

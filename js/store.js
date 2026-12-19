@@ -644,6 +644,7 @@ export function bilanProgramme(p, jusqua = p.fin || aujourdhui()) {
   };
 }
 
+export const PROPRES = ['quotidien', 'maladies', 'longcours']; // ce qui n'existe que dans Panakeia
 /**
  * Remplace tout par une sauvegarde lue (voir importer.js), puis vérifie : rien ne doit manquer par rapport au fichier,
  * et ce qui est relu sur l'appareil doit être identique. Au moindre écart, les données d'avant reviennent.
@@ -662,8 +663,9 @@ export async function importer({ origine, exporte, etat: recu }) {
     etat = { version: 1, encours: null, reglages: { antiVeille: false }, activites: [], ...JSON.parse(JSON.stringify(recu)) };
     etat.reglages = { ...etat.reglages };
     if (dernierExport) etat.reglages.dernierExport = dernierExport; else delete etat.reglages.dernierExport;
-    // Sport ne connaît ni nuits, ni journées, ni types de jour : celles notées ici restent.
-    if (origine === 'Sport' && avant.quotidien) etat.quotidien = JSON.parse(JSON.stringify(avant.quotidien));
+    // Ce que Sport ne connaît pas (nuits, journées, types de jour, maladies, long cours) reste tel que noté ici.
+    const ici = Object.fromEntries(origine === 'Sport' ? PROPRES.filter((k) => avant[k]).map((k) => [k, JSON.parse(JSON.stringify(avant[k]))]) : []);
+    Object.assign(etat, ici);
     if (etat.encours && !seance(etat.encours)) etat.encours = null;
     if (etat.edition && !seance(etat.edition)) delete etat.edition;
     etat.importe = { de: origine, exporte, le: new Date().toISOString() };
@@ -671,7 +673,7 @@ export async function importer({ origine, exporte, etat: recu }) {
     if (manque.length) throw new Error(`Différence avec le fichier : ${manque[0]}`);
     migrer();
     // Les rangements peuvent ajouter (point de fin d'une blessure), jamais retirer.
-    const attendu = resumer({ ...fichier, quotidien: fichier.quotidien || etat.quotidien }), obtenu = resumer(etat);
+    const attendu = resumer({ ...fichier, ...ici }), obtenu = resumer(etat);
     const perdu = attendu.find((x, i) => (x.cle === 'points' ? obtenu[i].valeur < x.valeur : obtenu[i].valeur !== x.valeur));
     if (perdu) throw new Error(`Le compte n'y est pas : ${perdu.nom}`);
     if (aGarder && brutAvant != null) await support.ecrire(CLE_COPIE, brutAvant);

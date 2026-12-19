@@ -39,6 +39,7 @@ function verifier(e) {
   for (const p of e.programmes) if (!Array.isArray(p.splits) || p.splits.some((s) => !Array.isArray(s?.blocs) || s.blocs.some((b) => !Array.isArray(b?.exos)))) ko(`le programme « ${p.nom} » n'a pas tous ses splits`);
   for (const s of e.seances) if (!s.date || !Array.isArray(s.blocs) || s.blocs.some((b) => !Array.isArray(b?.exos) || b.exos.some((x) => !Array.isArray(x?.series)))) ko(`la séance « ${s.nom || s.id} » du ${s.date || '?'} est abîmée`);
   for (const [k, l] of [['tension', e.sante?.tension], ['blessures', e.sante?.blessures], ['mesures', e.corps?.mesures], ['exos', e.idees?.liste], ['routine', e.nutrition?.routine]]) if (l != null && !Array.isArray(l)) ko(`la partie « ${k} » est illisible`);
+  for (const [k, l, ok] of [['maladies', e.maladies, (m) => Array.isArray(m?.points) && Array.isArray(m?.etapes) && m.etapes.length], ['au long cours', e.longcours, (c) => Array.isArray(c?.poussees)]]) if (l != null && (!Array.isArray(l) || !l.every(ok))) ko(`la partie « ${k} » est illisible`);
   if (e.quotidien != null && (!estObjet(e.quotidien) || (e.quotidien.jours != null && !estObjet(e.quotidien.jours)) || Object.values(e.quotidien.jours || {}).some((j) => !estObjet(j)))) ko('les nuits et journées sont illisibles');
   for (const b of e.sante?.blessures || []) if (!Array.isArray(b?.points)) ko(`le suivi « ${b?.nom} » n'a pas ses points`);
 }
@@ -63,6 +64,8 @@ export function resumer(e) {
     ['aliments', 'Aliments perso, assemblages, compléments', n(e.nutrition?.perso) + n(e.nutrition?.assemblages) + n(e.nutrition?.complements)],
     ['salles', 'Salles', n(e.reglages?.salles) || (e.reglages?.salle ? 1 : 0)],
     ['affluence', "Notes d'affluence", (e.seances || []).reduce((t, s) => t + (s.affluence ? (s.affluence.arrivee ? 1 : 0) + (s.affluence.depart ? 1 : 0) + n(s.affluence.points) : 0), 0)],
+    ['maladies', 'Maladies', n(e.maladies)],
+    ['longcours', 'Suivis au long cours', n(e.longcours)],
     ['nuits', 'Nuits', Object.values(e.quotidien?.jours || {}).filter((j) => j.nuit).length],
     ['journees', 'Journées', Object.values(e.quotidien?.jours || {}).filter((j) => j.journee).length],
   ].map(([cle, nom, valeur, unite]) => ({ cle, nom, valeur, unite }));

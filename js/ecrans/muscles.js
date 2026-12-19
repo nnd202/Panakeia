@@ -91,12 +91,11 @@ export function fenetreListeMuscles() {
   ouvrirFenetre(`
     <form>
       <h2>Muscles</h2>
-      <p class="aide">Une seule liste pour toute l'appli : renommer un muscle le change partout. Le supprimer le retire des exercices qui l'utilisent.</p>
-      <ul class="liste-cats">${l.map((m, k) => `
+      <p class="aide">Glisse les points pour ranger la liste. Touche un nom pour le changer, partout dans l'appli. Le supprimer le retire des exercices qui l'utilisent.</p>
+      <ul class="liste-cats" data-liste="muscles">${l.map((m) => `
         <li data-id="${m.id}">
+          <span class="poignee" data-glisser aria-label="Déplacer ${esc(m.nom)}">${I.poignee}</span>
           <button type="button" class="cat-nom" data-f="renommer">${esc(m.nom)}</button>
-          <button type="button" class="btn-icone petit" data-f="monter" ${k ? '' : 'disabled'} aria-label="Monter">${I.haut}</button>
-          <button type="button" class="btn-icone petit" data-f="descendre" ${k < l.length - 1 ? '' : 'disabled'} aria-label="Descendre">${I.bas}</button>
           <button type="button" class="btn-icone petit" data-f="supprimer" aria-label="Supprimer${nb.get(m.id) ? ` (utilisé par ${nb.get(m.id)} exercices)` : ''}">${I.croix}</button>
         </li>`).join('')}</ul>
       <label class="champ"><span>Nouveau muscle</span><input name="nom" autocomplete="off" autocapitalize="sentences" placeholder="Psoas, grand rond…"></label>
@@ -111,13 +110,7 @@ export function fenetreListeMuscles() {
     if (!b) return;
     const id = b.closest('li').dataset.id;
     const m = l.find((x) => x.id === id);
-    const k = l.indexOf(m);
     if (b.dataset.f === 'renommer') return fenetreNom('Muscle', m.nom, '', (n) => { m.nom = majuscule(n); S.enregistrer(); fenetreListeMuscles(); });
-    if (b.dataset.f === 'monter' || b.dataset.f === 'descendre') {
-      const j = k + (b.dataset.f === 'monter' ? -1 : 1);
-      [l[k], l[j]] = [l[j], l[k]];
-      S.enregistrer(); return fenetreListeMuscles();
-    }
     if (b.dataset.f === 'supprimer') {
       if (!confirmerDeux(b)) return toast(nb.get(id) ? `Utilisé par ${nb.get(id)} exercice${nb.get(id) > 1 ? 's' : ''} : touche encore pour supprimer` : 'Touche encore pour supprimer');
       S.supprimerMuscle(id); fenetreListeMuscles();

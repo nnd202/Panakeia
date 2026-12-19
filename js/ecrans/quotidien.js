@@ -1,6 +1,7 @@
 // Écrans et panneaux du quotidien : type de jour, nuit, journée, leurs listes et leurs réglages.
 import * as Q from '../quotidien.js';
 import { aujourdhui, dateCourte, dureeSeance } from '../calc.js';
+import { couleurNote, encre, signe, valeurs } from '../echelle.js';
 import { I } from '../icones.js';
 import { route } from '../navigation.js';
 import { ajouterJours, app, confirmerDeux, couche, esc, fermer, flottant, ouvrirFenetre, toast } from '../ui.js';
@@ -32,8 +33,8 @@ export function fenetreType(iso) {
 
 // --- Panneaux ---
 
-const echelle = (c, v) => `<div class="echelle"><p class="titre-choix"><span>${c.nom}</span><small>${c.echelle[0]} → ${c.echelle[1]}</small></p>
-  <div class="intensites" data-groupe role="group" aria-label="${c.nom}"><input type="hidden" name="${c.cle}" value="${v ?? ''}">${Array.from({ length: 11 }, (_, i) => `<button type="button" class="puce ${v === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${i}</button>`).join('')}</div></div>`;
+const echelle = (c, v) => `<div class="echelle"><p class="titre-choix"><span>${c.nom}</span><small>${c.echelle.join(c.double ? ' · 0 ordinaire · ' : ' → ')}</small></p>
+  <div class="intensites notes-couleur" data-groupe role="group" aria-label="${c.nom}"><input type="hidden" name="${c.cle}" value="${v ?? ''}">${valeurs(c.double).map((i) => `<button type="button" class="puce ${v === i ? 'choisi' : ''}" style="--n:${couleurNote(i, c.double)};--t:${encre(i, c.double)}" data-choix="${i}" data-efface>${signe(i, c.double)}</button>`).join('')}</div></div>`;
 const nombre = (fd, cle) => { const x = fd.get(cle); return x == null || x === '' ? null : +x; };
 
 /** Un élément masqué dans les réglages reste montré s'il est déjà rempli ce jour-là. */
@@ -118,22 +119,22 @@ function vueListe(quoi, titre, sous, vide, ligne) {
   app.innerHTML = `${entete(sous, titre, `<button class="bouton-tete court" data-action="${quoi}" data-date="${aujourdhui()}">${I[Q.lire(quoi, aujourdhui()) ? 'crayon' : 'plus']} Aujourd'hui</button>`)}
     ${l.length ? [...mois].map(([m, jours]) => `<h3 class="titre-section">${new Date(`${m}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</h3>
       <ul class="historique">${jours.map((x) => { const [principal, detail, texte] = ligne(x); return `<li><button class="ligne-histo ligne-jour" data-action="${quoi}" data-date="${x.date}">
-        <span class="note-jour">${x.note == null ? '–' : `<b>${x.note}</b><small>/10</small>`}</span>
+        <span class="note-jour ${x.note == null ? 'sans' : ''}" ${x.note == null ? '' : `style="background:${couleurNote(x.note, true)};color:${encre(x.note, true)}"`}>${x.note == null ? '·' : signe(x.note, true)}</span>
         <span class="histo-texte"><strong>${dateCourte(x.date)}<span class="lj-type">${I[ICONES[Q.typeJour(x.date)]]}</span>${principal}</strong>${detail ? `<small>${detail}</small>` : ''}${texte ? `<small class="exo-note lj-texte">${esc(texte)}</small>` : ''}</span>
         <span class="chevron-droit">${I.droite}</span></button></li>`; }).join('')}</ul>`).join('')
     : `<p class="vide">${vide}</p>`}
     <p class="aide centre">Un jour oublié ? Choisis-le sur l'accueil pour le compléter.</p>`;
   window.scrollTo(0, 0);
 }
-const val = (nom, x) => (x == null ? '' : `${nom} ${x}`);
+const val = (nom, x, double) => (x == null ? '' : `${nom} ${signe(x, double)}${double ? '' : '/10'}`);
 const joindre = (...l) => l.filter(Boolean).join(' · ');
 
 export const vueNuits = () => vueListe('nuit', 'Nuits', 'Sommeil et réveil', 'Aucune nuit notée. Au réveil, touche « Nuit » sur l\'accueil.', (n) => {
   const d = Q.dureeNuit(n);
-  return [d ? dureeSeance(d * 60) : '', joindre(n.couche || n.leve ? `${n.couche || '?'} → ${n.leve || '?'}` : '', n.reveils == null ? '' : n.reveils === 0 ? 'aucun réveil' : `${n.reveils === 3 ? '3 réveils ou plus' : `${n.reveils} réveil${n.reveils > 1 ? 's' : ''}`}`, val('forme', n.forme), val('humeur', n.humeur))];
+  return [d ? dureeSeance(d * 60) : '', joindre(n.couche || n.leve ? `${n.couche || '?'} → ${n.leve || '?'}` : '', n.reveils == null ? '' : n.reveils === 0 ? 'aucun réveil' : `${n.reveils === 3 ? '3 réveils ou plus' : `${n.reveils} réveil${n.reveils > 1 ? 's' : ''}`}`, val('forme', n.forme, true), val('humeur', n.humeur, true))];
 });
 export const vueJournees = () => vueListe('journee', 'Journées', 'Le soir, avec le recul', 'Aucune journée notée. Le soir, touche « Journée » sur l\'accueil.', (j) => [
-  '', joindre(val('forme', j.forme), val('humeur', j.humeur), val('stress', j.stress), val('colère', j.colere), j.sortie && 'sortie', j.cheat && 'cheat meal', j.alcool && 'alcool'), j.texte]);
+  '', joindre(val('forme', j.forme, true), val('humeur', j.humeur, true), val('stress', j.stress), val('colère', j.colere), j.sortie && 'sortie', j.cheat && 'cheat meal', j.alcool && 'alcool'), j.texte]);
 
 // --- Réglages ---
 

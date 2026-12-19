@@ -599,7 +599,7 @@ button.bloc-temps .crayon svg { width: 11px; height: 11px; }
 .intensites { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
 .intensites .puce { padding: 0; height: 34px; font-variant-numeric: tabular-nums; }
 .intensite-aide { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11.5px; }
-.intensite { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, #e08a4a calc(var(--i) * 9%), #eef1f3); }
+.intensite { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, #d9534a calc(var(--i) * 8%), #eef1f3); }
 .intensite b { font-size: 15px; color: var(--texte); }
 .legende-splits { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 2px 2px; font-size: 12px; color: var(--texte-2); }
 .legende-splits span { display: inline-flex; align-items: center; gap: 5px; }
@@ -1135,9 +1135,8 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .legende-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12.5px; color: var(--texte-2); margin: 10px 0; }
 .legende-types span { display: flex; align-items: center; gap: 5px; }
 .legende-types svg { width: 16px; height: 16px; }
-.note-jour { width: 40px; flex: none; text-align: center; color: var(--texte-3); }
-.note-jour b { font-size: 18px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
-.note-jour small { font-size: 10.5px; }
+.note-jour { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px rgba(30,45,60,.1); }
+.note-jour.sans { background: #e6ebee; color: #98a3ac; box-shadow: none; }
 .lj-type { display: inline-flex; margin: 0 8px 0 6px; color: var(--texte-3); vertical-align: -3px; }
 .lj-type svg { width: 16px; height: 16px; }
 .historique + .aide.centre { margin-top: 16px; }
@@ -1270,10 +1269,12 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .ens-nav .btn-icone, .ens-tete .btn-icone { color: var(--accent); }
 .ens-nav [disabled], .ens-tete [disabled] { opacity: .3; }
 .ens-grille { display: flex; padding: 12px 10px 8px; }
-.ens-noms { width: 74px; flex: none; padding-top: 16px; }
+.ens-noms { width: 68px; flex: none; padding-top: 16px; }
 .ens-noms .saut { margin-top: 7px; }
 .ens-noms span { display: block; height: 22px; line-height: 22px; font-size: 12px; color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
 .ens-zone { flex: 1; min-width: 0; cursor: pointer; }
+.annee .ens-noms { width: 18px; padding-top: 18px; }
+.annee .ens-noms span { height: 19px; line-height: 19px; padding: 0; font-size: 11px; }
 .annee .ens-zone { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .annee .ens-zone::-webkit-scrollbar { display: none; }
 .ens-svg { display: block; max-width: none; stroke: none; }
@@ -1319,5 +1320,18 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .comparer tbody th { color: var(--texte-2); min-width: 78px; width: 78px; font-size: 12px; }
 .comparer em { color: var(--texte-3); font-style: normal; }
 .ens-legende span { display: inline-flex; align-items: center; gap: 6px; }
-.rail { display: inline-flex; gap: 1px; padding: 1px; border-radius: 4px; background: #e4e9ec; }
-.rail i { width: 12px; height: 12px; border-radius: 2.5px; font-style: normal; text-align: center; line-height: 11px; font-weight: 700; color: #8b949d; }
+.rail { display: inline-flex; gap: 1px; padding: 1px; border-radius: 4px; background: #dfe5e9; }
+.rail i { width: 11px; height: 12px; border-radius: 2.5px; font-style: normal; text-align: center; line-height: 11px; font-weight: 700; color: #8b949d; }
+.ens-legende span { gap: 4px; }
+.ens-legende .rail + .rail { margin-left: -3px; }
+.ens-legende em { font-style: normal; color: var(--texte-3); }
+.ens-donnees { margin: 4px 0 10px; }
+.ens-donnees .puce { min-height: 40px; background: #fff; }
+.ens-donnees .puce.choisi { background: var(--degrade); }
+.ens-chiffres b i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; box-shadow: inset 0 0 0 1px rgba(30,45,60,.18); }
+.ens-chiffres b em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--texte-2); }
+.ens-durees { margin-top: 10px; }
+.ens-durees .annee-rang span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
+/* Échelles en couleur : chaque chiffre porte un peu de sa couleur, le choisi la porte en entier. */
+.notes-couleur .puce { background: color-mix(in srgb, var(--n) 30%, #f1f4f6); letter-spacing: -.02em; }
+.notes-couleur .puce.choisi { background: var(--n); color: var(--t); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #15323c; }

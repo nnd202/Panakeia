@@ -2,8 +2,9 @@
 // etat.quotidien = {
 //   jours: { 'AAAA-MM-JJ': { type?, nuit?, journee? } }
 //     nuit : celle qui mène à ce jour { couche?, leve?, reveils? (0 à 3, 3 = « 3 ou plus »), note?, forme?, humeur? } (forme et humeur : au réveil)
-//     journee : { note?, forme?, humeur?, stress?, colere?, sortie?, cheat?, alcool?, texte? } (notes 0 à 10)
+//     journee : { note?, forme?, humeur?, stress?, colere?, sortie?, cheat?, alcool?, texte? } (stress et colère : 0 à 10 ; note, forme et humeur, ici et pour la nuit : −5 à +5)
 //   semaines: [{ depuis, types: [lundi … dimanche] }] : changer la semaine type ne réécrit pas les jours passés
+//   echelle: 2 depuis la version 12 ; avant, note, forme et humeur allaient de 0 à 10 (convertis par migrer, 5 devient 0)
 //   masques: ['nuit.reveils', …] : ce que l'utilisateur ne veut pas noter
 // }
 import { aujourdhui } from './calc.js';
@@ -12,19 +13,19 @@ import { enregistrer, get } from './store.js';
 export const TYPES = { bureau: 'Bureau', teletravail: 'Télétravail', conge: 'Congé', weekend: 'Week-end' };
 const SEMAINE = ['bureau', 'bureau', 'bureau', 'bureau', 'bureau', 'weekend', 'weekend'];
 
-/** Ce qui peut se noter. « echelle » : 0 à 10, avec le sens de chaque bout. */
+/** Ce qui peut se noter. « echelle » : le sens de chaque bout ; « double » : −5 à +5, sinon 0 à 10. */
 export const CHAMPS = {
   nuit: [
     { cle: 'horaires', nom: 'Couché et levé' },
     { cle: 'reveils', nom: 'Réveils' },
-    { cle: 'note', nom: 'La nuit', echelle: ['très mauvaise', 'excellente'] },
-    { cle: 'forme', nom: 'Forme', quand: 'au réveil', echelle: ['épuisé', 'en pleine forme'] },
-    { cle: 'humeur', nom: 'Humeur', quand: 'au réveil', echelle: ['très basse', 'très bonne'] },
+    { cle: 'note', nom: 'La nuit', double: true, echelle: ['très mauvaise', 'excellente'] },
+    { cle: 'forme', nom: 'Forme', double: true, quand: 'au réveil', echelle: ['épuisé', 'en pleine forme'] },
+    { cle: 'humeur', nom: 'Humeur', double: true, quand: 'au réveil', echelle: ['très basse', 'très bonne'] },
   ],
   journee: [
-    { cle: 'note', nom: 'La journée', echelle: ['très difficile', 'très bonne'] },
-    { cle: 'forme', nom: 'Forme', echelle: ['épuisé', 'en pleine forme'] },
-    { cle: 'humeur', nom: 'Humeur', echelle: ['très basse', 'très bonne'] },
+    { cle: 'note', nom: 'La journée', double: true, echelle: ['très difficile', 'très bonne'] },
+    { cle: 'forme', nom: 'Forme', double: true, echelle: ['épuisé', 'en pleine forme'] },
+    { cle: 'humeur', nom: 'Humeur', double: true, echelle: ['très basse', 'très bonne'] },
     { cle: 'stress', nom: 'Stress', echelle: ['aucun', 'très fort'] },
     { cle: 'colere', nom: 'Colère', echelle: ['aucune', 'très forte'] },
     { cle: 'sortie', nom: 'Sortie', fait: true },
@@ -36,7 +37,7 @@ export const CHAMPS = {
 export const REVEILS = ['Aucun', '1', '2', '3 ou plus'];
 
 export function quotidien() {
-  const q = (get().quotidien ||= {});
+  const q = (get().quotidien ||= { echelle: 2 });
   q.jours ||= {}; q.semaines ||= []; q.masques ||= [];
   return q;
 }

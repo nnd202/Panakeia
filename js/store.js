@@ -78,7 +78,17 @@ export function migrer() {
   // Version 8 : un repère n'est plus qu'un emoji ; les titres sont effacés des données.
   const titres = (etat.reperes?.types || []).filter((t) => 'titre' in t);
   if (titres.length) { titres.forEach((t) => delete t.titre); enregistrer(); }
+  convertirNotes();
   if (etat.seances.length) salles();
+}
+
+/** Version 12 : note, forme et humeur passent de 0…10 à −5…+5, sans perte (5 devient 0). Une seule fois, marquée dans les données. */
+function convertirNotes() {
+  const q = etat.quotidien;
+  if (!q || q.echelle === 2) return;
+  for (const j of Object.values(q.jours || {})) for (const x of [j.nuit, j.journee]) for (const k of ['note', 'forme', 'humeur']) if (typeof x?.[k] === 'number') x[k] -= 5;
+  q.echelle = 2;
+  enregistrer();
 }
 
 /** Rien n'a encore été saisi ni importé. */
@@ -714,6 +724,7 @@ export async function annulerImport() {
   const t = await support.lire(CLE_COPIE);
   if (t == null) return false;
   etat = JSON.parse(t);
+  migrer(); // la copie peut dater d'une version plus ancienne
   enregistrer();
   if (!(await ecrituresFinies())) return false;
   await support.effacer(CLE_COPIE);

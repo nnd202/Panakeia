@@ -1075,7 +1075,8 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .carte-jours { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 5px 5px 8px; margin-bottom: 12px; }
 .jours-semaines { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .jours-semaines::-webkit-scrollbar { display: none; }
-.jours-semaine { display: flex; flex: 0 0 100%; scroll-snap-align: start; }
+.jours-semaine { display: flex; flex: 0 0 100%; }
+.jours-semaine .jour { scroll-snap-align: start; } /* glisse librement, s'arrête sur un jour entier */
 .jour { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: 12px; color: var(--texte-2); }
 .jour small { font-size: 11.5px; color: inherit; }
 .jour b { font-size: 16px; font-variant-numeric: tabular-nums; }

@@ -131,12 +131,12 @@ function contenuFrise(sa, f, plage, ouvertures, maintenant) {
   const notes = choisi ? R.notesSalle(choisi.id, sa.cle, limite) : [];
   const min = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3);
   const commun = { jours: f.jours, debut: plage[0], fin: plage[1], pas: S.PAS_FRISE, ouvertures, maintenant: { j: (maintenant.getDay() + 6) % 7, min: maintenant.getHours() * 60 + maintenant.getMinutes() } };
-  const onglets = l.length ? `<div class="choix defile frise-choix" role="group" aria-label="Que montrer"><button class="puce ${choisi ? '' : 'choisi'}" data-action="frise-repere" data-id="">Affluence</button>${l.map((t) => `<button class="puce emoji ${choisi === t ? 'choisi' : ''}" data-action="frise-repere" data-id="${t.id}" aria-label="${esc(t.titre)}">${esc(t.emoji)}</button>`).join('')}</div>` : '';
+  const onglets = l.length ? `<div class="choix defile frise-choix" role="group" aria-label="Que montrer"><button class="puce ${choisi ? '' : 'choisi'}" data-action="frise-repere" data-id="">Affluence</button>${l.map((t) => `<button class="puce emoji ${choisi === t ? 'choisi' : ''}" data-action="frise-repere" data-id="${t.id}" aria-label="${esc(t.emoji)}">${esc(t.emoji)}</button>`).join('')}</div>` : '';
   if (choisi) return `${onglets}
       <p class="graphe-titre">${esc(choisi.emoji)} <small>${notes.length ? `noté ${notes.length} fois ici sur les 6 derniers mois` : 'pas encore noté ici'}</small></p>
-      ${G.frise({ ...commun, saisies: notes.map((n) => ({ j: (new Date(`${n.date}T12:00:00`).getDay() + 6) % 7, de: min(n.heure), a: n.fin ? min(n.fin) : null, tip: `${dateCourte(n.date)}\n${R.quand(n)}${n.note ? `\n${n.note}` : ''}` })) })}
-      <p class="aide">Tes notes, telles que tu les as saisies. Trait fin : un moment sans heure de fin. Touche un créneau pour voir sa date.</p>
-      <button class="lien" data-action="marque" data-id="${choisi.id}">Voir et corriger les notes</button>`;
+      ${G.frise({ ...commun, saisies: notes.map((n) => ({ j: (new Date(`${n.date}T12:00:00`).getDay() + 6) % 7, de: min(n.heure), a: n.fin ? min(n.fin) : null, tip: `${dateCourte(n.date)}\n${R.quand(n)}${n.finAuto ? '\nfin de séance' : ''}${n.note ? `\n${n.note}` : ''}` })) })}
+      <p class="aide">Tes créneaux, tels que tu les as saisis pendant tes séances. Touche-en un pour voir sa date.</p>
+      <button class="lien" data-action="marque" data-id="${choisi.id}">Voir et corriger les créneaux</button>`;
   return `${onglets}
       <p class="graphe-titre">Affluence dans ta zone <small>${f.seances ? `${f.seances} séance${f.seances > 1 ? 's' : ''} sur les 6 derniers mois${f.depuis ? ` · depuis le réaménagement du ${dateNum(f.depuis)}` : ''}` : 'pas encore de séance notée'}</small></p>
       ${G.frise(commun)}
@@ -189,7 +189,7 @@ export function vueSalle(sa) {
       ${actions([...(sa.lien ? [['itineraire', 'lieu', 'Itinéraire']] : []), ['modifier-salle', 'crayon', 'Modifier'], ['reglages-affluence', 'reglages', 'Tranches'], ['mes-salles', 'liste', 'Mes salles']])}
     </header>
     <div class="carte-graphe" data-frise-salle>${contenuFrise(sa, f, plage, ouvertures, maintenant)}</div>
-    <div class="menu">${ligne('horaires-salle', 'chrono', 'Horaires', texteOuverture(sa, maintenant))}${ligne('reperes', 'repere', 'Repères', R.actifs().length ? `${R.actifs().length} repère${R.actifs().length > 1 ? 's' : ''} · créer, revoir les notes` : 'Un emoji pour noter un moment')}</div>
+    <div class="menu">${ligne('horaires-salle', 'chrono', 'Horaires', texteOuverture(sa, maintenant))}${ligne('reperes', 'repere', 'Repères', R.actifs().length ? `${R.actifs().length} repère${R.actifs().length > 1 ? 's' : ''} · ajouter, revoir les créneaux` : 'Un emoji à toucher pendant une séance')}</div>
     ${f.seances || !active ? '' : '<p class="vide">Pendant une séance, compte les personnes de ta zone dans « Affluence en arrivant » (au-dessus du premier exercice) puis dans « Affluence en partant » (après le dernier) et touche Noter : l\'heure est prise avec.</p>'}
     <div class="carte-texte salle-infos">
       ${sa.lien ? '' : '<p class="aide">Pas de lien Google Maps : touche Modifier pour en ajouter un.</p>'}

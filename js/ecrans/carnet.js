@@ -4,7 +4,6 @@ import { aujourdhui, dateCourte } from '../calc.js';
 import { fenetreBlessure, fenetrePointBlessure } from '../ecrans/blessures.js';
 import * as M from '../maladies.js';
 import { fenetreMaladie, fenetrePointMaladie, fenetrePoussee, resumeEtat } from '../ecrans/maladies.js';
-import { fenetreReperes } from '../ecrans/reperes.js';
 import { liste } from '../quotidien.js';
 import { I } from '../icones.js';
 import { app, couche, esc, flottant, joursDepuis, ouvrirFenetre } from '../ui.js';
@@ -52,12 +51,12 @@ export function fenetreNoter(date = aujourdhui()) {
   ouvrirFenetre(`
     <h2>Noter <small>${date === aujourdhui() ? "aujourd'hui" : dateCourte(date)}</small></h2>
     ${lignes.length ? `<div class="menu dans-fenetre">${lignes.join('')}</div><p class="titre-choix">Nouveau</p>` : ''}
-    <div class="types trois"><button class="type" data-nouveau="blessure">${I.pansement}Blessure</button><button class="type" data-nouveau="maladie">${I.thermometre}Maladie</button><button class="type" data-nouveau="repere">${I.repere}Repère</button></div>`);
+    <div class="types"><button class="type" data-nouveau="blessure">${I.pansement}Blessure</button><button class="type" data-nouveau="maladie">${I.thermometre}Maladie</button></div>`);
   couche.querySelectorAll('[data-suivi]').forEach((el) => { el.onclick = () => {
     const { suivi: id, genre } = el.dataset;
     if (genre === 'blessure') return fenetrePointBlessure(S.blessure(id), null, date);
     if (genre === 'maladie') return fenetrePointMaladie(M.maladie(id), null, date);
     const c = M.condition(id); return fenetrePoussee(c, M.pousseeEnCours(c), date);
   }; });
-  couche.querySelectorAll('[data-nouveau]').forEach((el) => { el.onclick = () => (el.dataset.nouveau === 'repere' ? fenetreReperes(date, date === aujourdhui() && S.seanceEnCours()?.debut ? S.seanceEnCours().id : null) : el.dataset.nouveau === 'blessure' ? fenetreBlessure(null, date) : fenetreMaladie(null, date)); });
+  couche.querySelectorAll('[data-nouveau]').forEach((el) => { el.onclick = () => (el.dataset.nouveau === 'blessure' ? fenetreBlessure(null, date) : fenetreMaladie(null, date)); });
 }

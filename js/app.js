@@ -14,7 +14,7 @@ import { calToucherJour, vueCalendrier } from './ecrans/calendrier.js';
 import * as M from './maladies.js';
 import { fenetreCondition, fenetreDateEtape, fenetreEtape, fenetreMaladie, fenetrePointMaladie, fenetrePoussee } from './ecrans/maladies.js';
 import * as RP from './reperes.js';
-import { basculerArchive, fenetreMarque, fenetreNoteRepere, fenetreReperes, noterDirect } from './ecrans/reperes.js';
+import { basculerArchive, fenetreMarque, fenetreNoteRepere, fenetreReperes } from './ecrans/reperes.js';
 import { montrer } from './quotidien.js';
 import { choisirSemaine, fenetreJournee, fenetreNuit, fenetreType } from './ecrans/quotidien.js';
 import { fenetreNoter } from './ecrans/carnet.js';
@@ -80,11 +80,9 @@ app.addEventListener('click', (ev) => {
       if (confirmerDeux(el)) { M.supprimerCondition(d.id); toast('Fiche supprimée'); aller('#/long-cours'); }
       return undefined;
     case 'reperes': return aller('#/reperes');
-    case 'reperes-noter': return fenetreReperes();
     case 'marque': return aller(`#/repere/${d.id}`);
     case 'nouveau-repere': return fenetreMarque(null);
     case 'modifier-repere': return fenetreMarque(RP.repere(d.id));
-    case 'noter-repere': return noterDirect(d.id);
     case 'note-repere': return fenetreNoteRepere(RP.noteRepere(d.id));
     case 'archiver-repere': return basculerArchive(d.id);
     case 'supprimer-repere':
@@ -382,7 +380,7 @@ app.addEventListener('click', (ev) => {
     }
     case 'affluence-ouvrir': affluenceOuverte.add(d.m); return vueSeance();
     case 'affluence-heure': return fenetreHeureAffluence(s, d.m);
-    case 'reperes-seance': return fenetreReperes(undefined, s.id);
+    case 'reperes-seance': return fenetreReperes(s.id);
     case 'affluence-point': return fenetrePointAffluence(s, null);
     case 'affluence-point-modifier': return fenetrePointAffluence(s, d.id);
     case 'affluence-effacer': S.effacerAffluence(s, d.m); affluenceOuverte.delete(d.m); toast('Affluence effacée'); return vueSeance();

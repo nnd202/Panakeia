@@ -234,7 +234,7 @@ export function frise({ jours, debut, fin, pas, maintenant = null, ouvertures = 
   const X = (min) => g + ((min - debut) / pas) * lg;
   const hm = (min) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
   const heures = [];
-  for (let m = debut; m <= fin; m += 180) heures.push(`<text x="${X(m)}" y="10" text-anchor="middle" font-size="10" fill="${TEXTE}">${m / 60} h</text><line x1="${X(m)}" x2="${X(m)}" y1="${h0 - 3}" y2="${H - 4}" stroke="#fff" stroke-width="1"/>`);
+  for (let m = debut; m <= fin; m += 180) heures.push(`<text x="${X(m)}" y="10" text-anchor="${m === fin ? 'end' : 'middle'}" font-size="10" fill="${TEXTE}">${m / 60} h</text><line x1="${X(m)}" x2="${X(m)}" y1="${h0 - 3}" y2="${H - 4}" stroke="#fff" stroke-width="1"/>`);
   const lignes = jours.map((cases, j) => {
     const y = h0 + j * rang;
     const rects = cases.map((c, k) => {

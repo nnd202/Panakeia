@@ -75,6 +75,9 @@ export function migrer() {
   migrerReleves();
   migrerAffluence();
   migrerBlessures();
+  // Version 8 : un repère n'est plus qu'un emoji ; les titres sont effacés des données.
+  const titres = (etat.reperes?.types || []).filter((t) => 'titre' in t);
+  if (titres.length) { titres.forEach((t) => delete t.titre); enregistrer(); }
   if (etat.seances.length) salles();
 }
 
@@ -543,6 +546,16 @@ export function ordonnerSplits(programmeId, ids) {
   enregistrer();
 }
 
+/** La séance se ferme : les repères encore ouverts se ferment avec elle (finAuto). */
+function fermerReperes(s) {
+  const d = new Date(), hm = d.toTimeString().slice(0, 5);
+  for (const n of etat.reperes?.notes || []) {
+    if (n.seance !== s.id || !n.heure || n.fin) continue;
+    const fin = n.date === aujourdhui(d) ? hm : '23:59'; // séance finie après minuit
+    if (fin > n.heure) { n.fin = fin; n.finAuto = true; }
+  }
+}
+
 export function terminer(s, { ressenti, note }) {
   if (s.edition) {
     // Modification d'une séance déjà terminée : les dates restent.
@@ -565,11 +578,13 @@ export function terminer(s, { ressenti, note }) {
   const sp = p?.splits.find((x) => x.id === s.splitId);
   if (sp?.prevu) { sp.prevu = null; if (p.plan?.splits) delete p.plan.splits[sp.id]; }
   s.chrono = null;
+  fermerReperes(s);
   etat.encours = null;
   enregistrer();
 }
 
 export function abandonner(s) {
+  fermerReperes(s);
   etat.seances = etat.seances.filter((x) => x.id !== s.id);
   etat.encours = null;
   enregistrer();

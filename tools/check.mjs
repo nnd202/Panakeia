@@ -1,4 +1,5 @@
 // Vérifications avant publication : node tools/check.mjs
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { nouvelleSeance, bilan, volumeSerie, definirPoids, dateCourte, dateNum, pauseEntre } from '../js/calc.js';
@@ -31,6 +32,8 @@ const manquants = servis.filter((f) => !core.includes(f));
 manquants.length ? ko(`absents de CORE dans sw.js : ${manquants.join(', ')}`) : ok('liste CORE complète');
 const vSw = sw.match(/PREFIXE}v(\d+)/)[1], vApp = readFileSync(join(racine, 'js/ecrans/reglages.js'), 'utf8').match(/VERSION = (\d+)/)[1];
 vSw === vApp ? ok(`version ${vApp} : même numéro dans sw.js et Réglages`) : ko(`version ${vApp} dans Réglages, ${vSw} dans sw.js`);
+const illisibles = servis.filter((f) => f.endsWith('.js')).filter((f) => spawnSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(join(racine, f), 'utf8') }).status);
+illisibles.length ? ko(`erreur de syntaxe : ${illisibles.join(', ')}`) : ok('syntaxe de tous les modules');
 const cas = [...readFileSync(join(racine, 'js/app.js'), 'utf8').matchAll(/^    case '([a-z-]+)'/gm)].map((m) => m[1]), doubles = cas.filter((x, i) => cas.indexOf(x) !== i);
 doubles.length ? ko(`actions définies deux fois : ${doubles.join(', ')}`) : ok('aucune action en double');
 

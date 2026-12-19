@@ -1262,3 +1262,46 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .horaire.ferme em { display: block; }
 .grille-reperes .ouvert { background: var(--pale); box-shadow: inset 0 0 0 2px var(--a); align-content: center; font-size: 24px; }
 .grille-reperes .ouvert small { font-size: 11.5px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* Vue d'ensemble et Mon année */
+.ens-periodes { margin-top: 12px; }
+.ens-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0; }
+.ens-nav strong { min-width: 170px; text-align: center; font-size: 14.5px; font-weight: 600; }
+.ens-nav .btn-icone, .ens-tete .btn-icone { color: var(--accent); }
+.ens-nav [disabled], .ens-tete [disabled] { opacity: .3; }
+.ens-grille { display: flex; padding: 12px 10px 8px; }
+.ens-noms { width: 74px; flex: none; padding-top: 15px; }
+.ens-noms span { display: block; height: 22px; line-height: 22px; font-size: 12px; color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
+.ens-zone { flex: 1; min-width: 0; cursor: pointer; }
+.annee .ens-zone { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.annee .ens-zone::-webkit-scrollbar { display: none; }
+.ens-svg { display: block; max-width: none; stroke: none; }
+.ens-svg line { stroke-width: 1; }
+.ens-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 4px; font-size: 11.5px; color: var(--texte-2); }
+.ens-legende i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 1px; }
+.ens-jour { padding: 6px 8px 8px; margin-top: 10px; }
+.ens-tete { display: flex; align-items: center; }
+.ens-tete strong { flex: 1; text-align: center; font-size: 15px; font-weight: 600; }
+.ens-tete strong small { display: block; font-size: 12px; font-weight: 500; color: var(--texte-2); }
+.ens-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 6px; padding: 8px 6px 4px; }
+.ens-chiffres span { display: flex; flex-direction: column; }
+.ens-chiffres b { font-size: 18px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ens-chiffres small { font-size: 11.5px; color: var(--texte-2); line-height: 1.25; }
+.bilan-annee { grid-template-columns: repeat(3, 1fr); padding: 0; }
+.ens-faits, .ens-texte { margin: 6px; font-size: 13.5px; color: var(--texte-2); }
+.ens-texte { white-space: pre-line; color: var(--texte); }
+.ens-jour .jour-ligne small { text-align: right; }
+.ens-jour .jour-ligne strong { min-width: 0; }
+.ens-liens { display: flex; justify-content: space-around; border-top: 1px solid var(--trait); margin: 6px 4px 0; padding-top: 2px; }
+.ens-liens .lien { min-height: 42px; }
+.carte-annee { display: block; width: 100%; text-align: left; background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 13px 14px 12px; margin: 12px 0 10px; }
+.carte-annee:active { filter: brightness(.98); }
+.ca-tete { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.ca-tete strong { flex: 1; font-size: 16px; font-weight: 600; }
+.ca-tete small { color: var(--texte-2); }
+.ca-tete svg { width: 17px; height: 17px; color: var(--texte-3); }
+.ca-mois { display: flex; padding-left: 74px; }
+.ca-mois i { flex: 1; text-align: center; font-style: normal; font-size: 10px; color: var(--texte-2); }
+.annee-rang { display: flex; align-items: center; height: 21px; }
+.annee-rang span { width: 74px; flex: none; font-size: 12px; color: var(--texte-2); }
+.annee-rang svg { flex: 1; min-width: 0; width: auto; height: 9px; border-radius: 5px; stroke: none; }

@@ -4,6 +4,7 @@ import { aujourdhui, dateCourte } from '../calc.js';
 import { fenetreBlessure, fenetrePointBlessure } from '../ecrans/blessures.js';
 import * as M from '../maladies.js';
 import { fenetreMaladie, fenetrePointMaladie, fenetrePoussee, resumeEtat } from '../ecrans/maladies.js';
+import { carteAnnee } from '../ecrans/ensemble.js';
 import { liste } from '../quotidien.js';
 import { I } from '../icones.js';
 import { app, couche, esc, flottant, joursDepuis, ouvrirFenetre } from '../ui.js';
@@ -26,6 +27,8 @@ export function vueCarnet() {
         <button class="bouton-tete court" data-action="noter">${I.plus} Noter</button>
       </div>
     </header>
+    ${carteAnnee()}
+    <div class="menu">${ligneMenu('ensemble', 'stats', "Vue d'ensemble", 'Tout, jour par jour')}</div>
     <h3 class="titre-section">Quotidien</h3>
     <div class="menu">${ligneMenu('nuits', 'lune', 'Nuits', nuits.length ? `Dernière : ${dateCourte(nuits[0].date)}` : 'Sommeil, forme au réveil')}
       ${ligneMenu('journees', 'soleil', 'Journées', journees.length ? `Dernière : ${dateCourte(journees[0].date)}` : 'Le bilan du soir')}</div>

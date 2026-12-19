@@ -11,6 +11,7 @@ liens.fermerPanneau = (parPrecedent) => fermer(parPrecedent);
 export const U = {
   jour: null, // jour choisi sur l'accueil (AAAA-MM-JJ)
   jourVu: null, // date du jour quand il a été choisi
+  ensemble: null, // Vue d'ensemble : { periode, fin, jour }
   friseRepere: null, // repère montré sur la frise de la salle (null : affluence)
   recapAOuvrir: null,
   derniersCouloirs: [],

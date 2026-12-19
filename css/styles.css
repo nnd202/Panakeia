@@ -1335,3 +1335,7 @@ details.climat > summary { font-size: inherit; color: inherit; }
 /* Échelles en couleur : chaque chiffre porte un peu de sa couleur, le choisi la porte en entier. */
 .notes-couleur .puce { background: color-mix(in srgb, var(--n) 30%, #f1f4f6); letter-spacing: -.02em; }
 .notes-couleur .puce.choisi { background: var(--n); color: var(--t); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #15323c; }
+.appetit { display: grid; grid-template-columns: repeat(3, 1fr); }
+.appetit .puce { min-height: 42px; padding: 0 6px; border-color: transparent; }
+.form-jour [data-aide-appetit] { margin-top: 6px; }
+.form-jour [data-aide-appetit]:empty { display: none; }

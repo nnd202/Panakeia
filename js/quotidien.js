@@ -2,7 +2,7 @@
 // etat.quotidien = {
 //   jours: { 'AAAA-MM-JJ': { type?, nuit?, journee? } }
 //     nuit : celle qui mène à ce jour { couche?, leve?, reveils? (0 à 3, 3 = « 3 ou plus »), note?, forme?, humeur? } (forme et humeur : au réveil)
-//     journee : { note?, forme?, humeur?, stress?, colere?, sortie?, cheat?, alcool?, texte? } (stress et colère : 0 à 10 ; note, forme et humeur, ici et pour la nuit : −5 à +5)
+//     journee : { note?, forme?, humeur?, stress?, colere?, appetit? ('sans', 'normal', 'bon'), sortie?, cheat?, alcool?, texte? } (stress et colère : 0 à 10 ; note, forme et humeur, ici et pour la nuit : −5 à +5)
 //   semaines: [{ depuis, types: [lundi … dimanche] }] : changer la semaine type ne réécrit pas les jours passés
 //   echelle: 2 depuis la version 12 ; avant, note, forme et humeur allaient de 0 à 10 (convertis par migrer, 5 devient 0)
 //   masques: ['nuit.reveils', …] : ce que l'utilisateur ne veut pas noter
@@ -28,11 +28,18 @@ export const CHAMPS = {
     { cle: 'humeur', nom: 'Humeur', double: true, echelle: ['très basse', 'très bonne'] },
     { cle: 'stress', nom: 'Stress', echelle: ['aucun', 'très fort'] },
     { cle: 'colere', nom: 'Colère', echelle: ['aucune', 'très forte'] },
+    { cle: 'appetit', nom: 'Appétit', etats: true },
     { cle: 'sortie', nom: 'Sortie', fait: true },
     { cle: 'cheat', nom: 'Cheat meal', fait: true },
     { cle: 'alcool', nom: 'Alcool', fait: true },
     { cle: 'texte', nom: 'Note' },
   ],
+};
+/** Appétit : trois états, avec les mots de l'utilisateur ; pas de quantité ni de calories. */
+export const APPETITS = {
+  sans: { nom: 'Sans appétit', court: 'Sans', aide: "Envie de rien, grignoté, ou juste de quoi casser la faim, sans rien préparer." },
+  normal: { nom: 'Normal', court: 'Normal', aide: 'Un repas simple, préparé, en quantité correcte : plus faim à la fin.' },
+  bon: { nom: 'Bon', court: 'Bon', aide: "Des choses plaisantes, un peu plus que d'habitude : bien rempli." },
 };
 export const REVEILS = ['Aucun', '1', '2', '3 ou plus'];
 

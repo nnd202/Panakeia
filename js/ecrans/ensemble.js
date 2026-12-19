@@ -4,7 +4,7 @@ import * as M from '../maladies.js';
 import * as Q from '../quotidien.js';
 import * as S from '../store.js';
 import { aujourdhui, dateCourte, dureeSeance } from '../calc.js';
-import { BLANC, FOND, ROUGES, TURQUOISES, couleurNote, signe } from '../echelle.js';
+import { APPETIT, BLANC, FOND, ROUGES, TURQUOISES, couleurNote, signe } from '../echelle.js';
 import { I } from '../icones.js';
 import { U, ajouterJours, app, ecartJours, esc, flottant } from '../ui.js';
 
@@ -30,7 +30,7 @@ function familles() {
     [{ nom: 'Séances', couleurs: (j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)] }],
     [note('Nuit', (j) => j.nuit?.note, true), note('Journée', (j) => j.journee?.note, true), note('Forme', (j) => E.duJour(j, 'forme'), true), note('Humeur', (j) => E.duJour(j, 'humeur'), true)],
     [note('Stress', (j) => j.journee?.stress), note('Colère', (j) => j.journee?.colere), note('Douleur', (j) => (j.blessures.length ? E.douleur(j) ?? 0 : null))],
-    [fait('Sortie', 'sortie'), fait('Cheat meal', 'cheat'), fait('Alcool', 'alcool')],
+    [{ nom: 'Appétit', sorte: 'appetit', couleurs: (j) => [APPETIT[j.journee?.appetit]].filter(Boolean) }, fait('Sortie', 'sortie'), fait('Cheat meal', 'cheat'), fait('Alcool', 'alcool')],
     [{ nom: 'Maladies', sorte: 'maladie', couleurs: (j) => { const e = E.etatMaladie(j); return e ? [MALADIES[e]] : []; } }, { nom: 'Long cours', couleurs: (j) => (j.poussees.length ? [POUSSEE] : []) }],
   ];
 }
@@ -81,7 +81,7 @@ function lecture(j) {
   const d = new Date(`${j.date}T12:00:00`);
   const titre = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const sommeil = Q.dureeNuit(j.nuit);
-  const chiffres = [['nuit', j.nuit?.note, true], ['au lit', sommeil ? dureeSeance(sommeil * 60) : null], ['journée', j.journee?.note, true], ['forme', E.duJour(j, 'forme'), true], ['humeur', E.duJour(j, 'humeur'), true], ['stress', j.journee?.stress], ['colère', j.journee?.colere]].filter(([, v]) => v != null);
+  const chiffres = [['nuit', j.nuit?.note, true], ['au lit', sommeil ? dureeSeance(sommeil * 60) : null], ['journée', j.journee?.note, true], ['forme', E.duJour(j, 'forme'), true], ['humeur', E.duJour(j, 'humeur'), true], ['stress', j.journee?.stress], ['colère', j.journee?.colere], ['appétit', Q.APPETITS[j.journee?.appetit]?.court]].filter(([, v]) => v != null);
   const faits = [j.journee?.sortie && 'Sortie', j.journee?.cheat && 'Cheat meal', j.journee?.alcool && 'Alcool'].filter(Boolean);
   const ligne = (action, id, couleur, nom, detail) => `<button class="jour-ligne" data-action="${action}" data-id="${id}"><i style="background:${couleur}"></i><strong>${esc(nom)}</strong><small>${detail}</small>${I.droite}</button>`;
   const suites = [
@@ -145,6 +145,7 @@ function legende(rangs) {
   const a = (s) => rangs.some((r) => r.sorte === s);
   const p = a('double') && a('simple') ? `<em>${rangs.filter((r) => r.sorte === 'simple').map((r) => r.nom.toLowerCase()).join(', ')}</em>` : '';
   return [a('double') && `<span>${rail([...ROUGES].reverse())}${rail([BLANC])}${rail(TURQUOISES)} −5, 0, +5</span>`, a('simple') && `<span>${rail([BLANC, ...ROUGES])} 0 à 10 ${p}</span>`, `<span>${rail([null])} pas noté</span>`,
+    a('appetit') && `<span>${rail(Object.values(APPETIT))} appétit : sans, normal, bon</span>`,
     a('maladie') && `<span>${rail([MALADIES.malade])} malade</span><span>${rail([MALADIES.convalescence])} convalescence</span>`].filter(Boolean).join('');
 }
 

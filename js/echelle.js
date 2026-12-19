@@ -4,6 +4,8 @@
 export const BLANC = '#ffffff';
 export const ROUGES = ['#f9d3cc', '#f0a195', '#dd6a60', '#b93a3a', '#7d1a24'];
 export const TURQUOISES = ['#c9ece6', '#8fd6cc', '#4db5ad', '#1f8a89', '#0e5a60'];
+/** Appétit : ni bien ni mal, donc ni rouge ni turquoise ; blanc = comme d'habitude. */
+export const APPETIT = { sans: '#7c8fb5', normal: BLANC, bon: '#dda945' };
 export const FOND = '#dfe5e9';
 
 export function couleurNote(v, double = false) {

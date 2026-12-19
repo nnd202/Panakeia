@@ -93,6 +93,7 @@ export function fenetreJournee(iso = aujourdhui()) {
     <form class="form-jour">
       <h2>Journée <small>${quand(iso)}</small></h2>
       ${l.filter((c) => c.echelle).map((c) => echelle(c, v[c.cle])).join('')}
+      ${l.some((c) => c.etats) ? `<div><p class="titre-choix">Appétit</p><div class="choix appetit" data-groupe role="group" aria-label="Appétit"><input type="hidden" name="appetit" value="${v.appetit || ''}">${Object.entries(Q.APPETITS).map(([k, x]) => `<button type="button" class="puce ${v.appetit === k ? 'choisi' : ''}" data-choix="${k}" data-efface>${x.nom}</button>`).join('')}</div><p class="aide" data-aide-appetit aria-live="polite"></p></div>` : ''}
       ${faits.length ? `<div><p class="titre-choix">Ce qu'il y a eu</p><div class="choix">${faits.map((c) => `<label class="puce puce-case"><input type="checkbox" name="${c.cle}" ${v[c.cle] ? 'checked' : ''}>${c.nom}</label>`).join('')}</div></div>` : ''}
       ${l.some((c) => c.cle === 'texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Avec le recul, c'était comment ?">${esc(v.texte || '')}</textarea></label>` : ''}
       ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}
@@ -100,8 +101,14 @@ export function fenetreJournee(iso = aujourdhui()) {
     </form>`, (fd) => finir('journee', iso, 'Journée', {
     ...Object.fromEntries(Q.CHAMPS.journee.filter((c) => c.echelle).map((c) => [c.cle, nombre(fd, c.cle)])),
     ...Object.fromEntries(Q.CHAMPS.journee.filter((c) => c.fait).map((c) => [c.cle, fd.has(c.cle)])),
+    appetit: fd.get('appetit') || '',
     texte: String(fd.get('note-texte') || '').trim(),
   }));
+  const aide = couche.querySelector('[data-aide-appetit]');
+  if (aide) {
+    const maj = () => { aide.textContent = Q.APPETITS[couche.querySelector('[name=appetit]').value]?.aide || ''; };
+    aide.previousElementSibling.addEventListener('click', () => setTimeout(maj)); maj();
+  }
   brancherEffacer('journee', iso, 'Journée');
 }
 
@@ -134,7 +141,7 @@ export const vueNuits = () => vueListe('nuit', 'Nuits', 'Sommeil et réveil', 'A
   return [d ? dureeSeance(d * 60) : '', joindre(n.couche || n.leve ? `${n.couche || '?'} → ${n.leve || '?'}` : '', n.reveils == null ? '' : n.reveils === 0 ? 'aucun réveil' : `${n.reveils === 3 ? '3 réveils ou plus' : `${n.reveils} réveil${n.reveils > 1 ? 's' : ''}`}`, val('forme', n.forme, true), val('humeur', n.humeur, true))];
 });
 export const vueJournees = () => vueListe('journee', 'Journées', 'Le soir, avec le recul', 'Aucune journée notée. Le soir, touche « Journée » sur l\'accueil.', (j) => [
-  '', joindre(val('forme', j.forme, true), val('humeur', j.humeur, true), val('stress', j.stress), val('colère', j.colere), j.sortie && 'sortie', j.cheat && 'cheat meal', j.alcool && 'alcool'), j.texte]);
+  '', joindre(val('forme', j.forme, true), val('humeur', j.humeur, true), val('stress', j.stress), val('colère', j.colere), { sans: 'sans appétit', normal: 'appétit normal', bon: 'bon appétit' }[j.appetit], j.sortie && 'sortie', j.cheat && 'cheat meal', j.alcool && 'alcool'), j.texte]);
 
 // --- Réglages ---
 

@@ -780,11 +780,38 @@ export function dater(s, date, heureDebut, heureFin) {
 const activitesListe = () => (etat.activites ||= []);
 export const activite = (id) => activitesListe().find((a) => a.id === id);
 
+/** Enregistre une activité ; une activité libre prévue ce jour-là au calendrier est alors faite : on la retire.
+ * Rend le nom de ce qui a été retiré, ou rien. */
 export function enregistrerActivite(a) {
   const l = activitesListe();
+  const avant = a.id ? a.dateLiberee : null;
   if (!a.id) { a.id = uid('a'); l.push(a); }
+  let libere = null;
+  if (a.date !== avant) {
+    for (const p of etat.programmes.filter((x) => x.statut === 'en-cours')) {
+      const pl = plan(p), k = pl.libres.findIndex((x) => x.date === a.date);
+      if (k >= 0) { libere = pl.libres[k].nom; pl.libres.splice(k, 1); a.dateLiberee = a.date; break; }
+    }
+  }
   enregistrer();
-  return a;
+  return libere;
+}
+
+/** Allure en secondes par km : tapée, ou calculée avec la distance et les heures. */
+export const allureCalculee = (a) => {
+  if (!a.distance || !a.heureDebut || !a.heureFin) return null;
+  const m = (h) => { const [x, y] = h.split(':').map(Number); return x * 60 + y; };
+  let d = m(a.heureFin) - m(a.heureDebut); if (d <= 0) d += 1440; // passée minuit
+  return Math.round((d * 60) / a.distance);
+};
+export const allure = (a) => a.allure || allureCalculee(a);
+export const texteAllure = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+/** « 12:30 », « 12h30 », « 12,5 » ou « 12 » → secondes. */
+export function lireAllure(t) {
+  t = String(t || '').trim(); if (!t) return null;
+  const m = t.match(/^(\d{1,2})(?:[:h](\d{1,2})|[,.](\d+))?$/); if (!m) return null;
+  const s = +m[1] * 60 + (m[2] ? +m[2] : m[3] ? Math.round(parseFloat(`0.${m[3]}`) * 60) : 0);
+  return s > 0 ? s : null;
 }
 
 export function supprimerActivite(id) {

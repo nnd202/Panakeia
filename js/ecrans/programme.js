@@ -16,7 +16,7 @@ function ligneChronologie({ type, item }) {
     </button></li>`;
   }
   const a = item;
-  const infos = [a.distance && `${kg(a.distance)} km`, a.deplus && `${kg(a.deplus)} m D+`].filter(Boolean).join(' · ');
+  const infos = [a.distance && `${kg(a.distance)} km`, a.deplus && `${kg(a.deplus)} m D+`, S.allure(a) && `${S.texteAllure(S.allure(a))}/km`, a.pas && `${a.pas.toLocaleString('fr-FR')} pas`].filter(Boolean).join(' · ');
   return `<li><button class="ligne-histo activite" data-action="activite" data-id="${a.id}">
     <span class="histo-texte"><strong>${esc(a.nom)}</strong><small>${dateCourte(a.date)}${a.heureDebut && a.heureFin ? ` · ${dureeHeures(a.heureDebut, a.heureFin)}` : ''}${a.lieu ? ` · ${esc(a.lieu)}` : ''}${a.ressenti ? ` · ressenti ${a.ressenti}/10` : ''}</small></span>
     <span class="histo-tonnage activite-infos">${infos || 'activité'}</span>

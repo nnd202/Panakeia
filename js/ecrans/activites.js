@@ -25,6 +25,11 @@ export function fenetreActivite(a) {
         <label class="champ"><span>Distance (km)</span><input name="distance" inputmode="decimal" value="${a.distance != null ? String(a.distance).replace('.', ',') : ''}"></label>
         <label class="champ"><span>Dénivelé + (m)</span><input name="deplus" inputmode="numeric" value="${a.deplus ?? ''}"></label>
       </div>
+      <div class="deux">
+        <label class="champ"><span>Allure (min/km)</span><input name="allure" autocomplete="off" value="${a.allure ? S.texteAllure(a.allure) : ''}" placeholder="${S.allureCalculee(a) ? S.texteAllure(S.allureCalculee(a)) : '12:30'}" pattern="\\d{1,2}([:h,.]\\d{1,2})?"></label>
+        <label class="champ"><span>Pas</span><input name="pas" inputmode="numeric" value="${a.pas ?? ''}"></label>
+      </div>
+      <p class="aide" data-allure></p>
       <label class="champ"><span>Lieu</span><input name="lieu" value="${esc(a.lieu || '')}" autocapitalize="sentences"></label>
       <label class="champ"><span>Lien vers la trace</span><input type="url" name="lien" value="${esc(a.lien || '')}" placeholder="https://"></label>
       ${a.lien ? `<a class="lien petit" href="${esc(a.lien)}" target="_blank" rel="noopener">Ouvrir la trace</a>` : ''}
@@ -38,17 +43,25 @@ export function fenetreActivite(a) {
     Object.assign(a, {
       nom: majuscule(fd.get('nom')), date: fd.get('date'),
       heureDebut: fd.get('heureDebut') || null, heureFin: fd.get('heureFin') || null,
-      distance: n('distance'), deplus: n('deplus') != null ? Math.round(n('deplus')) : null,
+      distance: n('distance'), allure: S.lireAllure(fd.get('allure')), pas: n('pas') != null ? Math.round(n('pas')) : null, deplus: n('deplus') != null ? Math.round(n('deplus')) : null,
       lieu: fd.get('lieu').trim(), lien: fd.get('lien').trim(),
       ressenti: parseInt(fd.get('ressenti'), 10) || null, note: fd.get('note').trim(),
     });
-    S.enregistrerActivite(a);
+    const libere = S.enregistrerActivite(a);
     fermer(); route();
     const pc = S.programmeEnCours();
-    toast(pc?.debut && a.date < pc.debut ? `Enregistrée, avant le début de ${pc.nom} : visible dans le programme précédent` : nouvelle ? 'Activité ajoutée' : 'Activité enregistrée');
+    toast(pc?.debut && a.date < pc.debut ? `Enregistrée, avant le début de ${pc.nom} : visible dans le programme précédent` : libere ? `Enregistrée, et retirée du calendrier (${libere})` : nouvelle ? 'Activité ajoutée' : 'Activité enregistrée');
   });
   const form = couche.querySelector('form');
   form.querySelectorAll('[data-suggestion]').forEach((b) => { b.onclick = () => { form.elements.nom.value = b.dataset.suggestion; }; });
+  // Allure calculée en direct quand la distance et les heures sont là, tant qu'on n'en tape pas une.
+  const montrer = () => {
+    const f = form.elements, c = S.allureCalculee({ distance: num(f.distance.value) || null, heureDebut: f.heureDebut.value, heureFin: f.heureFin.value });
+    f.allure.placeholder = c ? S.texteAllure(c) : '12:30';
+    form.querySelector('[data-allure]').textContent = c && !f.allure.value.trim() ? `Allure calculée : ${S.texteAllure(c)} par km.` : '';
+  };
+  ['distance', 'heureDebut', 'heureFin', 'allure'].forEach((k) => form.elements[k].addEventListener('input', montrer));
+  montrer();
   const sup = form.querySelector('[data-f="supprimer"]');
   if (sup) sup.onclick = () => { if (confirmerDeux(sup)) { S.supprimerActivite(a.id); fermer(); route(); toast('Activité supprimée'); } };
 }

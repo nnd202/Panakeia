@@ -6,7 +6,7 @@ import { CHOIX_FICHIER } from '../ecrans/sauvegarde.js';
 import { I } from '../icones.js';
 import { app, flottant } from '../ui.js';
 
-export const VERSION = 15;
+export const VERSION = 16;
 
 export function vueReglages() {
   flottant.innerHTML = '';

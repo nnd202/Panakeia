@@ -236,7 +236,7 @@ export function vueEnsemble() {
       lu.querySelectorAll('[data-vers]').forEach((b) => { b.onclick = () => changer(b.dataset.vers); });
     }
     const an = p.a.slice(0, 4);
-    if (e.vue === 'mois' && an !== annee) { annee = an; $('[data-resume]').innerHTML = resumeAnnee(E.jours(`${an}-01-01`, `${an}-12-31`), an); }
+    if (an !== annee) { annee = an; $('[data-resume]').innerHTML = resumeAnnee(E.jours(`${an}-01-01`, `${an}-12-31`), an); }
   };
   const borne = (k) => Math.max(0, Math.min(pts.length - 1, k));
   const sous = (px) => borne(Math.floor((px + zone.scrollLeft) / f.pas));

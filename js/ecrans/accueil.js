@@ -65,7 +65,7 @@ function detailJour() {
   const ligne = (action, id, pastille, titre, infos) => `<button class="jour-ligne" data-action="${action}" data-id="${id}">${pastille}<strong>${esc(titre)}</strong><small>${infos}</small>${I.droite}</button>`;
   const lignes = [
     ...c.seances.map((s) => { const b = bilan(s); return ligne('recap', s.id, `<i style="background:${s.couleur}"></i>`, s.nom, [b.dureeSec >= 60 && dureeSeance(b.dureeSec), b.tonnage && `${kg(Math.round(b.tonnage))} kg`].filter(Boolean).join(' · ')); }),
-    ...c.activites.map((a) => ligne('activite', a.id, '<i class="libre"></i>', a.nom, [a.heureDebut && a.heureFin && dureeHeures(a.heureDebut, a.heureFin), a.distance && `${kg(a.distance)} km`].filter(Boolean).join(' · '))),
+    ...c.activites.map((a) => ligne('activite', a.id, '<i class="libre"></i>', a.nom, [a.heureDebut && a.heureFin && dureeHeures(a.heureDebut, a.heureFin), a.distance && `${kg(a.distance)} km`, S.allure(a) && `${S.texteAllure(S.allure(a))}/km`].filter(Boolean).join(' · '))),
     ...c.prevus.map((p) => ligne('ouvrir-programme', p.programme, `<i class="prevu" style="--c:${p.couleur || 'var(--texte-3)'}"></i>`, p.nom, iso === auj ? "prévu aujourd'hui" : 'prévu')),
   ];
   const titre = `${nom.charAt(0).toUpperCase()}${nom.slice(1)}`;

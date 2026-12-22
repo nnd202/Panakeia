@@ -21,6 +21,7 @@ export const CHAMPS = {
     { cle: 'note', nom: 'La nuit', double: true, echelle: ['très mauvaise', 'excellente'] },
     { cle: 'forme', nom: 'Forme', double: true, quand: 'au réveil', echelle: ['épuisé', 'en pleine forme'] },
     { cle: 'humeur', nom: 'Humeur', double: true, quand: 'au réveil', echelle: ['très basse', 'très bonne'] },
+    { cle: 'texte', nom: 'Note' },
   ],
   journee: [
     { cle: 'note', nom: 'La journée', double: true, echelle: ['très difficile', 'très bonne'] },

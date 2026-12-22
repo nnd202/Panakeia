@@ -1073,10 +1073,9 @@ details.climat > summary { font-size: inherit; color: inherit; }
 
 /* Accueil : les jours */
 .carte-jours { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 5px 5px 8px; margin-bottom: 12px; }
-.jours-semaines { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.jours-semaines { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; }
 .jours-semaines::-webkit-scrollbar { display: none; }
-.jours-semaine { display: flex; flex: 0 0 100%; }
-.jours-semaine .jour { scroll-snap-align: start; } /* glisse librement, s'arrête sur un jour entier */
+.jours-semaine { display: flex; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; } /* un geste = une semaine, jamais plus */
 .jour { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: 12px; color: var(--texte-2); }
 .jour small { font-size: 11.5px; color: inherit; }
 .jour b { font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -1297,6 +1296,7 @@ details.climat > summary { font-size: inherit; color: inherit; }
 .bilan-annee { grid-template-columns: repeat(3, 1fr); padding: 0; }
 .ens-faits, .ens-texte { margin: 6px; font-size: 13.5px; color: var(--texte-2); }
 .ens-texte { white-space: pre-line; color: var(--texte); }
+.ens-texte small { display: block; font-size: 11.5px; color: var(--texte-2); }
 .ens-jour .jour-ligne small { text-align: right; }
 .ens-jour .jour-ligne strong { min-width: 0; }
 .ens-liens { display: flex; justify-content: space-around; border-top: 1px solid var(--trait); margin: 6px 4px 0; padding-top: 2px; }

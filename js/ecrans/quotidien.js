@@ -70,10 +70,12 @@ export function fenetreNuit(iso = aujourdhui()) {
       ${a('reveils') ? `<div><p class="titre-choix">Réveils</p><div class="choix reveils" data-groupe><input type="hidden" name="reveils" value="${v.reveils ?? ''}">${Q.REVEILS.map((x, i) => `<button type="button" class="puce ${v.reveils === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${x}</button>`).join('')}</div></div>` : ''}
       ${ech(false)}
       ${reveil ? `<h3 class="titre-section">Au réveil</h3>${reveil}` : ''}
+      ${a('texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Rêves, réveils, ce qui a joué…">${esc(v.texte || '')}</textarea></label>` : ''}
       ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}
       ${pied(existe)}
     </form>`, (fd) => finir('nuit', iso, 'Nuit', {
     couche: fd.get('couche'), leve: fd.get('leve'), reveils: nombre(fd, 'reveils'), note: nombre(fd, 'note'), forme: nombre(fd, 'forme'), humeur: nombre(fd, 'humeur'),
+    texte: String(fd.get('note-texte') || '').trim(),
   }));
   const f = couche.querySelector('form');
   const d = f.querySelector('[data-duree]');
@@ -138,7 +140,7 @@ const joindre = (...l) => l.filter(Boolean).join(' · ');
 
 export const vueNuits = () => vueListe('nuit', 'Nuits', 'Sommeil et réveil', 'Aucune nuit notée. Au réveil, touche « Nuit » sur l\'accueil.', (n) => {
   const d = Q.dureeNuit(n);
-  return [d ? dureeSeance(d * 60) : '', joindre(n.couche || n.leve ? `${n.couche || '?'} → ${n.leve || '?'}` : '', n.reveils == null ? '' : n.reveils === 0 ? 'aucun réveil' : `${n.reveils === 3 ? '3 réveils ou plus' : `${n.reveils} réveil${n.reveils > 1 ? 's' : ''}`}`, val('forme', n.forme, true), val('humeur', n.humeur, true))];
+  return [d ? dureeSeance(d * 60) : '', joindre(n.couche || n.leve ? `${n.couche || '?'} → ${n.leve || '?'}` : '', n.reveils == null ? '' : n.reveils === 0 ? 'aucun réveil' : `${n.reveils === 3 ? '3 réveils ou plus' : `${n.reveils} réveil${n.reveils > 1 ? 's' : ''}`}`, val('forme', n.forme, true), val('humeur', n.humeur, true)), n.texte];
 });
 export const vueJournees = () => vueListe('journee', 'Journées', 'Le soir, avec le recul', 'Aucune journée notée. Le soir, touche « Journée » sur l\'accueil.', (j) => [
   '', joindre(val('forme', j.forme, true), val('humeur', j.humeur, true), val('stress', j.stress), val('colère', j.colere), { sans: 'sans appétit', normal: 'appétit normal', bon: 'bon appétit' }[j.appetit], j.sortie && 'sortie', j.cheat && 'cheat meal', j.alcool && 'alcool'), j.texte]);

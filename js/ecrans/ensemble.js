@@ -132,14 +132,15 @@ function lecture(j) {
     ...j.maladies.map((x) => ligne('maladie', x.m.id, MALADIES[x.etat], M.nomDe(x.m), M.ETATS[x.etat].toLowerCase())),
     ...j.poussees.map((x) => ligne('condition', x.c.id, POUSSEE, x.c.nom, 'poussée')),
   ];
-  const rien = !chiffres.length && !faits.length && !suites.length && !j.journee?.texte;
+  const rien = !chiffres.length && !faits.length && !suites.length && !j.journee?.texte && !j.nuit?.texte;
   const premier = E.premiereDate(), auj = aujourdhui();
   return `<div class="ens-tete"><button class="btn-icone" data-ens="-1" aria-label="Jour précédent" ${j.date <= premier ? 'disabled' : ''}>${I.retour}</button>
       <strong aria-live="polite">${titre.charAt(0).toUpperCase()}${titre.slice(1)}<small>${Q.TYPES[j.type]}</small></strong>
       <button class="btn-icone" data-ens="1" aria-label="Jour suivant" ${j.date >= auj ? 'disabled' : ''}>${I.droite}</button></div>
     ${chiffres.length ? `<div class="ens-chiffres">${chiffres.map(([n, v, double]) => `<span>${typeof v === 'number' ? `<b><i style="background:${couleurNote(v, double)}"></i>${signe(v, double)}${double ? '' : '<em>/10</em>'}</b>` : `<b>${v}</b>`}<small>${n}</small></span>`).join('')}</div>` : ''}
     ${faits.length ? `<p class="ens-faits">${faits.join(' · ')}</p>` : ''}
-    ${j.journee?.texte ? `<p class="ens-texte">${esc(j.journee.texte)}</p>` : ''}
+    ${j.nuit?.texte ? `<p class="ens-texte"><small>Nuit</small>${esc(j.nuit.texte)}</p>` : ''}
+    ${j.journee?.texte ? `<p class="ens-texte">${j.nuit?.texte ? '<small>Journée</small>' : ''}${esc(j.journee.texte)}</p>` : ''}
     ${suites.join('')}
     ${rien ? '<p class="ens-faits">Rien de noté ce jour-là.</p>' : ''}
     <div class="ens-liens"><button class="lien" data-action="nuit" data-date="${j.date}">${j.nuit ? 'Modifier' : 'Noter'} la nuit</button><button class="lien" data-action="journee" data-date="${j.date}">${j.journee ? 'Modifier' : 'Noter'} la journée</button></div>`;

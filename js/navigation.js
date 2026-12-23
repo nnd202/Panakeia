@@ -20,6 +20,7 @@ import { vueProgramme, vueProgrammes } from './ecrans/programmes.js';
 import { vueAssemblage, vueRoutine } from './ecrans/routine.js';
 import { vueCeQueJeNote, vueJournees, vueNuits, vueSemaineType } from './ecrans/quotidien.js';
 import { vueReglages } from './ecrans/reglages.js';
+import { verifierRappels, vueRappels } from './ecrans/rappels.js';
 import { vueSalle, vueSalles } from './ecrans/salle.js';
 import { vueRecap, vueSeance } from './ecrans/seance.js';
 import { vueSplit, vueSplitLecture } from './ecrans/split.js';
@@ -59,6 +60,7 @@ const ECRANS = [
   [/^#\/sante\/releve\/([^/]+)$/, (id) => S.releve(id), vueReleve, () => '#/sante/tension'],
   [/^#\/sante\/blessures$/, () => true, () => vueBlessures(), () => '#/carnet'],
   [/^#\/blessure\/([^/]+)$/, (id) => S.blessure(id), vueBlessure, () => '#/sante/blessures'],
+  [/^#\/rappels$/, () => true, () => vueRappels(), () => '#/'],
   [/^#\/salles$/, () => true, () => vueSalles(), () => '#/'],
   [/^#\/salle\/([^/]+)$/, (id) => S.salle(id), vueSalle, () => '#/'],
   [/^#\/idees$/, () => true, () => vueIdees(), () => '#/programmes'],
@@ -79,6 +81,7 @@ function trouver(h) {
 
 export function route() {
   fermer();
+  setTimeout(verifierRappels, 600); // une fois l'écran dessiné
   const e = trouver(location.hash || '#/');
   if (e?.objet) return e.vue(e.objet, ...e.ids);
   return vueAccueil();

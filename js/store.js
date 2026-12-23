@@ -669,7 +669,7 @@ export function bilanProgramme(p, jusqua = p.fin || aujourdhui()) {
   };
 }
 
-export const PROPRES = ['quotidien', 'maladies', 'longcours', 'reperes']; // ce qui n'existe que dans Panakeia
+export const PROPRES = ['quotidien', 'maladies', 'longcours', 'reperes', 'rappels']; // ce qui n'existe que dans Panakeia
 /**
  * Remplace tout par une sauvegarde lue (voir importer.js), puis vérifie : rien ne doit manquer par rapport au fichier,
  * et ce qui est relu sur l'appareil doit être identique. Au moindre écart, les données d'avant reviennent.

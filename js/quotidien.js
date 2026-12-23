@@ -36,6 +36,12 @@ export const CHAMPS = {
     { cle: 'texte', nom: 'Note' },
   ],
 };
+/** Ce qui manque pour qu'un bilan soit complet : les champs montrés, sauf la note écrite et les cases (sortie, alcool…), où vide veut souvent dire non. */
+export function manque(quoi, v = {}) {
+  return CHAMPS[quoi].filter((c) => c.cle !== 'texte' && !c.fait && visible(quoi, c.cle))
+    .filter((c) => (c.cle === 'horaires' ? !(v.couche && v.leve) : v[c.cle] == null || v[c.cle] === ''))
+    .map((c) => c.cle);
+}
 /** Appétit : trois états, avec les mots de l'utilisateur ; pas de quantité ni de calories. */
 export const APPETITS = {
   sans: { nom: 'Sans appétit', court: 'Sans', aide: "Envie de rien, grignoté, ou juste de quoi casser la faim, sans rien préparer." },

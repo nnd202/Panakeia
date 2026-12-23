@@ -29,6 +29,8 @@ import { filtreNutrition, vueNutrition } from './ecrans/nutrition.js';
 import { choixCouleurSplit, fenetreBascule, vueProgramme } from './ecrans/programmes.js';
 import { fenetreAliment, fenetreChoixAliment, fenetreComplement, fenetreElement, fenetreIngredient, fenetreNomAssemblage, fenetrePerso, fenetreRiches, grammesPortion, majRiches, vueAssemblage, vueRoutine } from './ecrans/routine.js';
 import { affluenceOuverte, choisirFrise, fenetreHoraires, fenetreHeureAffluence, fenetrePointAffluence, fenetreReglagesAffluence, fenetreSalle, salleDeLaPage, valeurCompteur, vueSalle } from './ecrans/salle.js';
+import { fenetreRappel, suivreRappels } from './ecrans/rappels.js';
+import * as RAP from './rappels.js';
 import { exporterTout, revenirAvantImport, vueIllisible } from './ecrans/sauvegarde.js';
 import { basculerVeille, actifs, active, basculerChrono, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
 import { cxSplit, fenetreModeleExo, fenetreModeleRepos, vueSplit } from './ecrans/split.js';
@@ -245,6 +247,9 @@ app.addEventListener('click', (ev) => {
     }
     case 'idees': return aller('#/idees');
     case 'nutrition': return aller('#/nutrition');
+    case 'rappels': return aller('#/rappels');
+    case 'nouveau-rappel': return fenetreRappel(null);
+    case 'rappel': return fenetreRappel(RAP.rappel(d.id));
     case 'nutriment-voisin': return remplacer(`#/nutriment/${d.id}`);
     case 'nutriment': return aller(`#/nutriment/${d.id}`);
     case 'filtre-nutrition': filtreNutrition.famille = d.f; return vueNutrition();
@@ -440,6 +445,7 @@ async function lancer() {
   demarrerHistorique();
   route();
   setInterval(tic, 250);
+  suivreRappels();
   proteger();
 }
 lancer();

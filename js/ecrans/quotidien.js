@@ -17,7 +17,11 @@ const redessiner = () => { const y = window.scrollY; route(); window.scrollTo(0,
 export const pastilleType = (iso) => { const t = Q.typeJour(iso); return `<button class="type-jour" data-action="type-jour" data-date="${iso}" aria-label="Type de jour : ${Q.TYPES[t]}"><span>${I[ICONES[t]]}${Q.TYPES[t]}${I.bas}</span></button>`; };
 
 export function boutonsJour(iso) {
-  const b = (action, icone, nom, fait) => `<button class="saisie" data-action="${action}" data-date="${iso}" aria-label="${nom}${fait ? ', noté' : ''}"><span class="saisie-icone">${I[icone]}${fait ? `<i>${I.check}</i>` : ''}</span>${nom}</button>`;
+  // Noté en entier : coche ; commencé : demi-rond, sans mot.
+  const b = (action, icone, nom, fait) => {
+    const partiel = fait && Q.manque(action, fait).length;
+    return `<button class="saisie" data-action="${action}" data-date="${iso}" aria-label="${nom}${fait ? (partiel ? ', commencé' : ', noté') : ''}"><span class="saisie-icone">${I[icone]}${fait ? (partiel ? '<i class="partiel"></i>' : `<i>${I.check}</i>`) : ''}</span>${nom}</button>`;
+  };
   return `<div class="saisies">${b('nuit', 'lune', 'Nuit', Q.lire('nuit', iso))}${b('journee', 'soleil', 'Journée', Q.lire('journee', iso))}
     <button class="saisie principale" data-action="noter" data-date="${iso}"><span class="saisie-icone">${I.plus}</span>Noter</button></div>`;
 }
@@ -33,7 +37,7 @@ export function fenetreType(iso) {
 
 // --- Panneaux ---
 
-const echelle = (c, v) => `<div class="echelle"><p class="titre-choix"><span>${c.nom}</span><small>${c.echelle.join(c.double ? ' · 0 ordinaire · ' : ' → ')}</small></p>
+const echelle = (c, v, aFaire) => `<div class="echelle${aFaire && v == null ? ' a-faire' : ''}"><p class="titre-choix"><span>${c.nom}</span><small>${c.echelle.join(c.double ? ' · 0 ordinaire · ' : ' → ')}</small></p>
   <div class="intensites notes-couleur" data-groupe role="group" aria-label="${c.nom}"><input type="hidden" name="${c.cle}" value="${v ?? ''}">${valeurs(c.double).map((i) => `<button type="button" class="puce ${v === i ? 'choisi' : ''}" style="--n:${couleurNote(i, c.double)};--t:${encre(i, c.double)}" data-choix="${i}" data-efface>${signe(i, c.double)}</button>`).join('')}</div></div>`;
 const nombre = (fd, cle) => { const x = fd.get(cle); return x == null || x === '' ? null : +x; };
 
@@ -58,7 +62,7 @@ export function fenetreNuit(iso = aujourdhui()) {
   const v = existe || {};
   const l = champsMontres('nuit', v);
   const a = (cle) => l.some((c) => c.cle === cle);
-  const ech = (f) => l.filter((c) => c.echelle && !!c.quand === f).map((c) => echelle(c, v[c.cle])).join('');
+  const ech = (f) => l.filter((c) => c.echelle && !!c.quand === f).map((c) => echelle(c, v[c.cle], existe)).join('');
   const reveil = ech(true);
   ouvrirFenetre(`
     <form class="form-jour">
@@ -67,7 +71,7 @@ export function fenetreNuit(iso = aujourdhui()) {
         <label class="champ"><span>Couché</span><input type="time" name="couche" value="${v.couche || ''}"></label>
         <label class="champ"><span>Levé</span><input type="time" name="leve" value="${v.leve || ''}"></label></div>
         <p class="aide" data-duree></p>` : ''}
-      ${a('reveils') ? `<div><p class="titre-choix">Réveils</p><div class="choix reveils" data-groupe><input type="hidden" name="reveils" value="${v.reveils ?? ''}">${Q.REVEILS.map((x, i) => `<button type="button" class="puce ${v.reveils === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${x}</button>`).join('')}</div></div>` : ''}
+      ${a('reveils') ? `<div class="${existe && v.reveils == null ? 'a-faire' : ''}"><p class="titre-choix"><span>Réveils</span></p><div class="choix reveils" data-groupe><input type="hidden" name="reveils" value="${v.reveils ?? ''}">${Q.REVEILS.map((x, i) => `<button type="button" class="puce ${v.reveils === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${x}</button>`).join('')}</div></div>` : ''}
       ${ech(false)}
       ${reveil ? `<h3 class="titre-section">Au réveil</h3>${reveil}` : ''}
       ${a('texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Rêves, réveils, ce qui a joué…">${esc(v.texte || '')}</textarea></label>` : ''}
@@ -94,8 +98,8 @@ export function fenetreJournee(iso = aujourdhui()) {
   ouvrirFenetre(`
     <form class="form-jour">
       <h2>Journée <small>${quand(iso)}</small></h2>
-      ${l.filter((c) => c.echelle).map((c) => echelle(c, v[c.cle])).join('')}
-      ${l.some((c) => c.etats) ? `<div><p class="titre-choix">Appétit</p><div class="choix appetit" data-groupe role="group" aria-label="Appétit"><input type="hidden" name="appetit" value="${v.appetit || ''}">${Object.entries(Q.APPETITS).map(([k, x]) => `<button type="button" class="puce ${v.appetit === k ? 'choisi' : ''}" data-choix="${k}" data-efface>${x.nom}</button>`).join('')}</div><p class="aide" data-aide-appetit aria-live="polite"></p></div>` : ''}
+      ${l.filter((c) => c.echelle).map((c) => echelle(c, v[c.cle], existe)).join('')}
+      ${l.some((c) => c.etats) ? `<div class="${existe && !v.appetit ? 'a-faire' : ''}"><p class="titre-choix"><span>Appétit</span></p><div class="choix appetit" data-groupe role="group" aria-label="Appétit"><input type="hidden" name="appetit" value="${v.appetit || ''}">${Object.entries(Q.APPETITS).map(([k, x]) => `<button type="button" class="puce ${v.appetit === k ? 'choisi' : ''}" data-choix="${k}" data-efface>${x.nom}</button>`).join('')}</div><p class="aide" data-aide-appetit aria-live="polite"></p></div>` : ''}
       ${faits.length ? `<div><p class="titre-choix">Ce qu'il y a eu</p><div class="choix">${faits.map((c) => `<label class="puce puce-case"><input type="checkbox" name="${c.cle}" ${v[c.cle] ? 'checked' : ''}>${c.nom}</label>`).join('')}</div></div>` : ''}
       ${l.some((c) => c.cle === 'texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Avec le recul, c'était comment ?">${esc(v.texte || '')}</textarea></label>` : ''}
       ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}

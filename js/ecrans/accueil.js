@@ -1,5 +1,6 @@
 // Écran : accueil. Les jours et ce qu'on y a fait, le programme en cours, les portes vers le reste.
 import * as S from '../store.js';
+import * as RAP from '../rappels.js';
 import { aujourdhui, bilan, dateCourte, duree, dureeSeance, kg } from '../calc.js';
 import { boutonsJour, pastilleType } from '../ecrans/quotidien.js';
 import { boutonImport } from '../ecrans/sauvegarde.js';
@@ -116,6 +117,7 @@ function carteEnCours() {
     <span class="cc-tete"><span><small>${p.debut ? `En cours depuis le ${dateCourte(p.debut)}` : 'En cours'}</small><strong>${esc(p.nom)}</strong></span>${I.droite}</span>${bas}</button>`;
 }
 
+const rappelsActifs = () => { const n = RAP.actifs().length; return n ? `${n} actif${n > 1 ? 's' : ''}` : "Dans l'appli"; };
 export const tuile = (action, icone, titre, sous, classe = '') => `<button class="porte ${classe}" data-action="${action}"><span class="porte-icone">${I[icone]}</span><span class="porte-texte"><strong>${titre}</strong><small>${sous}</small></span></button>`;
 
 export function vueAccueil() {
@@ -142,6 +144,7 @@ export function vueAccueil() {
       ${tuile('carnet', 'carnet', 'Carnet', 'Suivis, mesures')}
       ${tuile('nutrition', 'feuille', 'Nutrition', 'Ma routine', 'verte')}
       ${tuile('salle', 'lieu', 'Salle', salle ? esc(salle.nom) : 'Fréquentation')}
+      ${tuile('rappels', 'cloche', 'Rappels', rappelsActifs())}
     </div>`;
   caler();
 }

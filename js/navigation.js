@@ -21,6 +21,7 @@ import { vueAssemblage, vueRoutine } from './ecrans/routine.js';
 import { vueCeQueJeNote, vueJournees, vueNuits, vueSemaineType } from './ecrans/quotidien.js';
 import { vueReglages } from './ecrans/reglages.js';
 import { verifierRappels, vueRappels } from './ecrans/rappels.js';
+import { vueGroupe, vueVaccins } from './ecrans/vaccins.js';
 import { vueSalle, vueSalles } from './ecrans/salle.js';
 import { vueRecap, vueSeance } from './ecrans/seance.js';
 import { vueSplit, vueSplitLecture } from './ecrans/split.js';
@@ -45,6 +46,8 @@ const ECRANS = [
   [/^#\/reglages$/, () => true, () => vueReglages(), () => '#/'],
   [/^#\/reglages\/note$/, () => true, () => vueCeQueJeNote(), () => '#/reglages'],
   [/^#\/reglages\/semaine$/, () => true, () => vueSemaineType(), () => '#/reglages'],
+  [/^#\/vaccins$/, () => true, () => vueVaccins(), () => '#/carnet'],
+  [/^#\/groupe-sanguin$/, () => true, () => vueGroupe(), () => '#/carnet'],
   [/^#\/maladies$/, () => true, () => vueMaladies(), () => '#/carnet'],
   [/^#\/maladie\/([^/]+)$/, (id) => M.maladie(id), vueMaladie, () => '#/maladies'],
   [/^#\/long-cours$/, () => true, () => vueLongCours(), () => '#/carnet'],

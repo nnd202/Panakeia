@@ -6,6 +6,7 @@ import * as M from '../maladies.js';
 import { fenetreMaladie, fenetrePointMaladie, fenetrePoussee, resumeEtat } from '../ecrans/maladies.js';
 import { carteAnnee } from '../ecrans/ensemble.js';
 import { liste } from '../quotidien.js';
+import * as V from '../vaccins.js';
 import { I } from '../icones.js';
 import { app, couche, esc, flottant, joursDepuis, ouvrirFenetre } from '../ui.js';
 
@@ -38,7 +39,10 @@ export function vueCarnet() {
       ${ligneMenu('long-cours', 'feuille', 'Au long cours', M.longcours().length ? M.longcours().map((c) => esc(c.nom)).join(', ') : 'Allergies, maladies chroniques')}</div>
     <h3 class="titre-section">Mesures</h3>
     <div class="menu">${ligneMenu('mensurations', 'regle', 'Mensurations', mesures.length ? `Dernière : ${dateCourte(mesures.at(-1).date)}` : 'Poids, tour de taille…')}
-      ${ligneMenu('tensions', 'coeur', 'Tension', releve ? 'Relevé en cours' : derniere ? `Dernière mesure : ${dateCourte(derniere.date)}` : 'Relevés à domicile')}</div>`;
+      ${ligneMenu('tensions', 'coeur', 'Tension', releve ? 'Relevé en cours' : derniere ? `Dernière mesure : ${dateCourte(derniere.date)}` : 'Relevés à domicile')}</div>
+    <h3 class="titre-section">Repères</h3>
+    <div class="menu">${ligneMenu('vaccins', 'seringue', 'Vaccins', V.vaccins().doses.length ? `${V.vaccins().doses.length} dose${V.vaccins().doses.length > 1 ? 's' : ''} notée${V.vaccins().doses.length > 1 ? 's' : ''}` : 'Ce qui est fait, ce qui vient')}
+      ${ligneMenu('groupe-sanguin', 'goutte', 'Groupe sanguin', V.profil().groupe ? `${V.profil().groupe} · compatibilités` : 'Compatibilités')}</div>`;
   window.scrollTo(0, 0);
 }
 

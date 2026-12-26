@@ -65,6 +65,8 @@ app.addEventListener('click', (ev) => {
     case 'nuit': return fenetreNuit(d.date);
     case 'journee': return fenetreJournee(d.date);
     case 'maladies': return aller('#/maladies');
+    case 'vaccins': return aller('#/vaccins');
+    case 'groupe-sanguin': return aller('#/groupe-sanguin');
     case 'nouvelle-maladie': return fenetreMaladie(null);
     case 'maladie': return aller(`#/maladie/${d.id}`);
     case 'modifier-maladie': return fenetreMaladie(M.maladie(d.id));

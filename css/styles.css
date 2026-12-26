@@ -1368,3 +1368,38 @@ body.rappel-ouvert { overflow: hidden; }
 /* Bilan commencé : demi-rond sur l'accueil, petit point sur ce qui reste à remplir */
 .saisie-icone i.partiel { background: linear-gradient(90deg, var(--accent) 50%, #fff 50%); border: 1.5px solid var(--accent); box-sizing: border-box; width: 13px; height: 13px; top: -1px; left: 15px; }
 .a-faire > .titre-choix > span:first-child::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
+
+/* Vaccins */
+.etat-vaccin { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; vertical-align: 1px; background: #eef1f3; color: #5b6570; }
+.ev-fait, .ev-ajour, .ev-trace { background: #dcefe8; color: #2f6b5a; }
+.ev-afaire { background: #f6ead0; color: #8a6418; }
+.ev-rattrapage { background: #e4eef6; color: #2f5d7d; }
+.ev-verifier { background: #efe9f5; color: #6a4f86; }
+.ligne-menu.vaccin small { white-space: normal; }
+.form-naissance { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.vaccins-naissance { margin: 12px 4px 0; }
+.texte-vaccins p { margin: 0 0 8px; } .texte-vaccins p:last-child { margin: 0; }
+.form-vaccin { display: flex; flex-direction: column; gap: 12px; }
+.form-vaccin [hidden] { display: none !important; }
+.etat-ligne { margin: 0; } .etat-ligne .etat-vaccin { margin: 0 6px 0 0; }
+.carte-process { background: var(--pale); border-radius: 14px; padding: 12px 14px; }
+.carte-process p { margin: 4px 0 0; }
+.doses { list-style: none; margin: 0; padding: 0; border-radius: 14px; background: #f4f6f8; }
+.doses li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; }
+.doses li + li { border-top: 1px solid #e4e9ec; }
+.form-vaccin .puce-case { justify-content: start; padding: 0 14px; }
+.form-vaccin .annee-seule { grid-column: 1 / -1; }
+/* Groupe sanguin */
+.groupes-sang { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.groupes-sang .puce { min-height: 46px; font-size: 16px; font-weight: 600; }
+.resume-sang p { margin: 0 0 10px; line-height: 1.5; } .resume-sang p:last-child { margin: 0; }
+.grille-sang { overflow-x: auto; padding: 10px 8px; }
+.grille-sang table { border-collapse: collapse; width: 100%; font-size: 13px; text-align: center; }
+.grille-sang caption { caption-side: bottom; text-align: left; padding-top: 8px; }
+.grille-sang th { font-weight: 600; padding: 5px 2px; color: var(--texte-2); }
+.grille-sang th small { font-weight: 500; font-size: 9.5px; white-space: nowrap; }
+.grille-sang th.moi { color: var(--accent); }
+.grille-sang td { padding: 5px 2px; color: #c8d0d6; }
+.grille-sang td.ok { color: #9aa6af; }
+.grille-sang td.croise { background: var(--pale); }
+.grille-sang td.croise.ok { color: var(--accent); }

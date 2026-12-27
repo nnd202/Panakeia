@@ -38,15 +38,33 @@ function valeurs(e, s) {
   return `<span class="v v-kg"><b>${nb(s.kg, kg)}</b> kg</span><span class="v"><b>${nb(s.reps)}</b> reps${u}</span>`;
 }
 
-function ligneSerie(b, e, si, numero) {
+/** Écart d'une série validée avec la même série de la dernière séance du split : { v, unite }, ou rien. */
+function ecartSerie(e, s, pe, si, date, datePrec) {
+  const p = pe?.series[si];
+  if (!s.fait || !p?.fait || e.mesure === 'echauffement' || pe.mesure !== e.mesure) return null;
+  const v = (x, d) => volumeSerie(e, { ...x, fait: true }, d);
+  const unite = enKg(e, date) ? 'kg' : e.mesure === 'temps' ? 's' : 'reps';
+  return { v: Math.round((v(s, date) - v(p, datePrec)) * 10) / 10, unite };
+}
+
+/** « +40 », « −20 », « 0 » (tonnage de la série) : avec un point quand la série dépasse la dernière fois. */
+function marqueEcart(x) {
+  if (!x) return '';
+  const t = x.v > 0 ? `+${kg(x.v)}` : x.v < 0 ? `\u2212${kg(-x.v)}` : '0';
+  // En kg, pas d'unité : c'est le tonnage de la série, comme sous le titre.
+  return `<span class="ecart-serie ${x.v > 0 ? 'plus' : x.v < 0 ? 'moins' : 'egal'}" aria-label="${x.v > 0 ? 'Plus' : x.v < 0 ? 'Moins' : 'Autant'} que la dernière fois">${x.v > 0 ? '<span class="modifie"></span>' : ''}${t}${x.v && x.unite !== 'kg' ? `<small>${x.unite}</small>` : ''}</span>`;
+}
+
+function ligneSerie(b, e, si, numero, prec, pb, date) {
   const s = e.series[si];
   if (!s) return '';
-  const change = s.prevu && !serieIncomplete(e, s.prevu) && texteSerie(e, s) !== texteSerie(e, s.prevu);
+  const pe = pb && e.src && !e.remplace ? pb.exos.find((x) => x.src === e.src && !x.remplace) : null;
+  const ecart = ecartSerie(e, s, pe, si, date, prec?.date);
   return `
     <div class="serie ${s.fait ? 'faite' : ''} ${s.saute ? 'sautee' : ''}">
       <span class="serie-num">${numero}</span>
       <button class="serie-valeur" data-action="editer-serie" data-bloc="${b.id}" data-exo="${e.id}" data-i="${si}">
-        ${valeurs(e, s)}${change ? '<span class="modifie" title="Différent du prévu"></span>' : ''}
+        ${valeurs(e, s)}${marqueEcart(ecart)}
       </button>
       ${s.saute
         ? `<button class="coche passee" data-action="reprendre-serie" data-bloc="${b.id}" data-exo="${e.id}" data-i="${si}" aria-label="Série passée : la reprendre">${I.passer}</button>`
@@ -208,9 +226,10 @@ function carteBloc(s, b, est, prec) {
 
   if (b.replie) return `<article class="bloc replie ${fini ? 'fini' : ''}" data-id="${b.id}">${tete}</article>`;
 
+  const pb = blocPrecedent(prec, b);
   const series = multi
-    ? Array.from({ length: nbTours(b) }, (_, t) => `<div class="tour">${exos.map((e, i) => ligneSerie(b, e, t, i === 0 ? t + 1 : '')).join('')}</div>`).join('')
-    : `<div class="tour">${exos[0].series.map((_, i) => ligneSerie(b, exos[0], i, exos[0].mesure === 'echauffement' ? '' : i + 1)).join('')}</div>`;
+    ? Array.from({ length: nbTours(b) }, (_, t) => `<div class="tour">${exos.map((e, i) => ligneSerie(b, e, t, i === 0 ? t + 1 : '', prec, pb, s.date)).join('')}</div>`).join('')
+    : `<div class="tour">${exos[0].series.map((_, i) => ligneSerie(b, exos[0], i, exos[0].mesure === 'echauffement' ? '' : i + 1, prec, pb, s.date)).join('')}</div>`;
 
   return `
     <article class="bloc ${multi ? 'multi' : ''}" data-id="${b.id}">

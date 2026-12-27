@@ -2,7 +2,7 @@
 import * as S from '../store.js';
 import { MESURES, accepteDegressif, aujourdhui, bilan, copieMuscles, dateCourte, duree, dureeSeance, enKg, enPause, kg, pauseEntre, seriesExo, signeLest, texteSerie, uid, volumeSerie } from '../calc.js';
 import { fenetreDate } from '../ecrans/activites.js';
-import { brancherLiens, champLiens, copieLiens, lireLiens, pastilleLiens } from '../ecrans/liens.js';
+import { boutonConseils, brancherLiens, champConseils, copieLiens, fenetreConseils, fenetreModifierConseils, lireLiens } from '../ecrans/liens.js';
 import { blocVolume, brancherMuscles, champMuscles, lireMuscles } from '../ecrans/muscles.js';
 import { reperesSeance } from '../ecrans/reperes.js';
 import { encartAffluence } from '../ecrans/salle.js';
@@ -192,10 +192,9 @@ function carteBloc(s, b, est, prec) {
   const titres = exos.map((e) => `
     <div class="exo-titre">
       <button class="exo-nom" data-action="editer-exo" data-bloc="${b.id}" data-exo="${e.id}">${esc(e.nom)}</button>
-      ${pastilleLiens(e, `data-action="liens-exo" data-bloc="${b.id}" data-exo="${e.id}"`)}
+      ${boutonConseils(e, `data-action="conseils-exo" data-bloc="${b.id}" data-exo="${e.id}"`)}
       ${b.replie ? '' : etiquettes(e, s)}
-    </div>
-    ${e.note && !b.replie ? `<p class="exo-note">${esc(e.note)}</p>` : ''}`).join('');
+    </div>`).join('');
 
   const tete = `
     <div class="bloc-tete">
@@ -305,8 +304,7 @@ export function vueRecap(s) {
         const ton = enKg(e, s.date) ? e.series.reduce((a, x) => a + volumeSerie(e, x, s.date), 0) : 0;
         return `
         <div class="recap-exo">
-          <div class="recap-tete"><strong>${esc(e.nom)}</strong>${etiquettes(e, s)}${ton ? `<span class="recap-ton">${kg(Math.round(ton))} kg</span>` : ''}</div>
-          ${e.note ? `<p class="exo-note">${esc(e.note)}</p>` : ''}
+          <div class="recap-tete"><strong>${esc(e.nom)}</strong>${boutonConseils(e, `data-action="conseils-recap" data-id="${s.id}" data-exo="${e.id}"`)}${etiquettes(e, s)}${ton ? `<span class="recap-ton">${kg(Math.round(ton))} kg</span>` : ''}</div>
           <div class="recap-series">${e.series.map((x, i) => `<span class="${x.fait ? '' : 'non-faite'}">${i + 1}. ${texteSerie(e, x)}</span>`).join('')}</div>
         </div>`;
       }).join('')).join('')}
@@ -493,19 +491,28 @@ export function choixMesure(actuelle) {
     </div>`;
 }
 
+/** Conseils pendant la séance : lecture, et « Modifier » qui garde aussi pour les prochaines séances. */
+export function conseilsExo(s, blocId, exoId) {
+  const { e } = trouver(s, blocId, exoId);
+  fenetreConseils(e, () => fenetreModifierConseils(e, () => {
+    const modele = e.src && S.exoModele(s.programmeId, s.splitId, e.src);
+    if (modele) { modele.note = e.note; modele.liens = copieLiens(e.liens); }
+    S.enregistrer(); vueSeance();
+  }));
+}
+
 export function fenetreExo(s, blocId, exoId) {
   const { b, e } = trouver(s, blocId, exoId);
   ouvrirFenetre(`
     <form>
       <h2>Modifier l'exercice</h2>
-      <p class="aide">Nom, mesure et unilatéral : pour cette séance seulement. La note et les liens, eux, sont gardés pour les prochaines séances.</p>
+      <p class="aide">Nom, mesure et unilatéral : pour cette séance seulement. Les conseils, eux, sont gardés pour les prochaines séances.</p>
       <label class="champ"><span>Nom</span><input name="nom" value="${esc(e.nom)}" required autocapitalize="sentences"></label>
       ${choixMesure(e.mesure)}
       <label class="interrupteur"><input type="checkbox" name="uni" ${e.uni ? 'checked' : ''}><span></span>Unilatéral (valeurs par côté)</label>
       <div data-pct ${e.mesure === 'pdc' ? '' : 'hidden'}>${champPct(e)}</div>
       ${champMuscles(musclesDe(s, e))}
-      <label class="champ"><span>Note</span><textarea name="note" rows="3" placeholder="Bras opposé en tension, demi-reps en fin de série…">${esc(e.note)}</textarea></label>
-      ${champLiens(e.liens)}
+      ${champConseils(e)}
       <button class="btn btn-principal btn-large">Enregistrer</button>
       ${e.remplace || e.ponctuel ? '<div class="actions-sec"><button type="button" class="lien danger" data-f="retirer">Retirer cet exercice</button></div>' : ''}
     </form>`, (fd) => {
@@ -516,7 +523,7 @@ export function fenetreExo(s, blocId, exoId) {
     e.liens = lireLiens(couche.querySelector('form'));
     e.muscles = lireMuscles(couche.querySelector('form'));
     if (!e.muscles) delete e.muscles;
-    // Note, liens et muscles sont transversaux : ils repartent dans le modèle et suivent les prochaines séances.
+    // Conseils (note, liens) et muscles sont transversaux : ils repartent dans le modèle et suivent les prochaines séances.
     const modele = e.src && S.exoModele(s.programmeId, s.splitId, e.src);
     if (modele) { modele.note = e.note; modele.liens = copieLiens(e.liens); modele.muscles = copieMuscles(e.muscles); if (!modele.muscles) delete modele.muscles; }
     S.enregistrer(); fermer(); vueSeance();

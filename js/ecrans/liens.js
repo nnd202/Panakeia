@@ -1,6 +1,6 @@
 // Écran : liens.
 import { I } from '../icones.js';
-import { esc, ouvrirFenetre } from '../ui.js';
+import { esc, fermer, ouvrirFenetre } from '../ui.js';
 
 // --- Liens d'un exercice (vidéo, article, autre) ----------------------------------
 
@@ -83,3 +83,55 @@ export function ouvrirLiens(e) {
 }
 
 export const copieLiens = (l) => (l || []).map((x) => ({ ...x }));
+
+// --- Conseils d'un exercice : la note et les liens, réunis derrière un bouton ------------
+// Rien n'est déplacé dans les données : la note reste e.note, les liens e.liens. Seul l'affichage change (v20).
+
+export const aDesConseils = (e) => !!(e?.note?.trim() || e?.liens?.length);
+
+/** Bouton « Conseils », seulement s'il y a quelque chose à lire. Sans attributs : simple marque (dans un bouton). */
+export function boutonConseils(e, attributs = '') {
+  if (!aDesConseils(e)) return '';
+  const n = (e.liens || []).length;
+  const dedans = `${I.ampoule}<span>Conseils</span>${n ? `<span class="nb-liens">${I.maillon}${n}</span>` : ''}`;
+  return attributs ? `<button type="button" class="conseils" ${attributs} aria-label="Conseils${n ? `, ${n} lien${n > 1 ? 's' : ''}` : ''}">${dedans}</button>` : `<span class="conseils inerte">${dedans}</span>`;
+}
+
+/** Le texte, avec ses adresses rendues cliquables. */
+const lier = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}${u.length > 56 ? '…' : ''}</a>`);
+const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+
+/** La fenêtre qu'on fait défiler : le texte, puis les liens. modifier : fonction, ou rien pour une lecture seule. */
+export function fenetreConseils(e, modifier) {
+  const l = e.liens || [];
+  ouvrirFenetre(`
+    <div class="conseils-fenetre">
+      <h2>${esc(e.nom)} <small>Conseils</small></h2>
+      ${e.note?.trim() ? `<div class="conseil-texte">${lier(e.note.trim())}</div>` : ''}
+      ${l.length ? `<div class="liste-liens">${l.map((x) => `<a class="ligne-lien-ouvrir" href="${esc(x.url)}" target="_blank" rel="noopener">${iconeLien(x.type)}<span>${esc(hote(x.url))}</span><small>${TYPES_LIEN[x.type]?.[0] || 'Autre'}</small></a>`).join('')}</div>` : ''}
+      ${modifier ? `<button type="button" class="btn btn-large" data-modifier-conseils>${I.crayon} Modifier</button>` : ''}
+    </div>`);
+  if (modifier) document.querySelector('[data-modifier-conseils]').onclick = modifier;
+}
+
+/** Ne modifier que les conseils. enregistrer() est appelé une fois e.note et e.liens mis à jour. */
+export function fenetreModifierConseils(e, enregistrer) {
+  ouvrirFenetre(`
+    <form>
+      <h2>Conseils <small>${esc(e.nom)}</small></h2>
+      ${champConseils(e)}
+      <button class="btn btn-principal btn-large">Enregistrer</button>
+    </form>`, (fd, form) => {
+    e.note = String(fd.get('note') || '').trim();
+    e.liens = lireLiens(form);
+    enregistrer(); fermer();
+  });
+  brancherLiens(document.querySelector('.fenetre form'));
+}
+
+/** Texte et liens, tels qu'ils apparaissent dans tous les formulaires d'exercice. */
+export const champConseils = (e, exemple = 'Bras opposé en tension, demi-reps en fin de série… Une adresse collée ici devient un lien.') => `
+  <div class="champ-conseils">
+    <label class="champ"><span>Conseils <small>texte libre, lu en séance avec le bouton Conseils</small></span><textarea name="note" rows="5" placeholder="${exemple}">${esc(e.note || '')}</textarea></label>
+    ${champLiens(e.liens)}
+  </div>`;

@@ -1,7 +1,7 @@
 // Écran : exos.
 import * as S from '../store.js';
 import { MESURES, aujourdhui, copieMuscles, dateCourte, duree, uid } from '../calc.js';
-import { copieLiens, pastilleLiens } from '../ecrans/liens.js';
+import { boutonConseils, copieLiens, pastilleLiens } from '../ecrans/liens.js';
 import { fenetreModeleExo, texteModele } from '../ecrans/split.js';
 import { I } from '../icones.js';
 import { actions, aller, app, confirmerDeux, couche, esc, fenetreNom, fermer, flottant, majuscule, ouvrirFenetre, sansAccents, toast } from '../ui.js';
@@ -156,9 +156,8 @@ export function vueIdee(idee) {
         <div class="bloc-tete"><div class="bloc-titres">
           ${idee.exos.map((e) => `
             <button class="modele-exo" data-action="idee-exo" data-id="${idee.id}" data-exo="${e.id}">
-              <span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${pastilleLiens(e)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
+              <span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${boutonConseils(e)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
               <small>${texteModele(e)}${e.mesure !== 'charge' ? ` · ${MESURES[e.mesure].toLowerCase()}` : ''}</small>
-              ${e.note ? `<small class="exo-note">${esc(e.note)}</small>` : ''}
             </button>`).join('')}
         </div></div>
         <div class="bloc-pied">

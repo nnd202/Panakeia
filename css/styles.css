@@ -1403,3 +1403,18 @@ body.rappel-ouvert { overflow: hidden; }
 .grille-sang td.ok { color: #9aa6af; }
 .grille-sang td.croise { background: var(--pale); }
 .grille-sang td.croise.ok { color: var(--accent); }
+
+/* Conseils d'un exercice : se remarque s'il y en a, sans prendre la place */
+.conseils { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 8px; margin-left: 6px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--accent) 13%, #fff); color: color-mix(in srgb, var(--accent) 85%, #10262e); font: inherit; font-size: 12.5px; font-weight: 650; vertical-align: middle; white-space: nowrap; cursor: pointer; }
+.conseils svg { width: 14px; height: 14px; }
+.conseils .nb-liens { display: inline-flex; align-items: center; gap: 1px; margin-left: 2px; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--accent) 30%, #fff); font-size: 11.5px; }
+.conseils .nb-liens svg { width: 12px; height: 12px; }
+.conseils.inerte { height: 22px; padding: 0 8px 0 6px; font-size: 11.5px; cursor: inherit; }
+button.conseils { min-height: 32px; }
+.exo-titre .conseils { flex: none; }
+.conseils-fenetre { display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
+.conseils-fenetre h2 small { display: block; margin-top: 2px; }
+.conseil-texte { white-space: pre-line; font-size: 15.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.conseil-texte a { color: var(--accent); font-weight: 600; }
+.liste-liens .ligne-lien-ouvrir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.champ-conseils { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 6%, #fff); }

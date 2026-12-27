@@ -2,7 +2,7 @@
 import * as S from '../store.js';
 import { MESURES, aujourdhui, duree, kg, texteSerie, uid } from '../calc.js';
 import { reposDefaut } from '../ecrans/exos.js';
-import { brancherLiens, champLiens, lireLiens, pastilleLiens } from '../ecrans/liens.js';
+import { boutonConseils, brancherLiens, champConseils, lireLiens } from '../ecrans/liens.js';
 import { blocVolume, brancherMuscles, champMuscles, lireMuscles, memesMuscles, proposerHomonymes } from '../ecrans/muscles.js';
 import { choixMesure } from '../ecrans/seance.js';
 import { I } from '../icones.js';
@@ -40,9 +40,8 @@ export function vueSplit(p, sp) {
             <div class="bloc-titres">
               ${b.exos.map((e) => `
                 <button class="modele-exo" data-action="modele-exo" data-programme="${p.id}" data-split="${sp.id}" data-bloc="${b.id}" data-exo="${e.id}">
-                  <span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${pastilleLiens(e)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
+                  <span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${boutonConseils(e)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
                   <small>${texteModele(e)}${e.mesure !== 'charge' ? ` · ${MESURES[e.mesure].toLowerCase()}` : ''}</small>
-                  ${e.note ? `<small class="exo-note">${esc(e.note)}</small>` : ''}
                 </button>`).join('')}
             </div>
           </div>
@@ -72,9 +71,8 @@ export function vueSplitLecture(p, sp) {
     </header>
     ${blocVolume(sp.blocs.flatMap((b) => b.exos))}
     <div class="blocs">${sp.blocs.map((b) => `<article class="bloc bloc-lecture"><div class="bloc-titres">${b.exos.map((e) => `
-        <div class="modele-exo"><span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${pastilleLiens(e)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
-          <small>${texteModele(e)}${e.mesure !== 'charge' ? ` · ${MESURES[e.mesure].toLowerCase()}` : ''}</small>
-          ${e.note ? `<small class="exo-note">${esc(e.note)}</small>` : ''}</div>`).join('')}
+        <div class="modele-exo"><span class="exo-titre"><span class="exo-nom">${esc(e.nom)}</span>${boutonConseils(e, `data-action="conseils-lecture" data-programme="${p.id}" data-split="${sp.id}" data-exo="${e.id}"`)}${e.uni ? '<span class="etiquette">Unilatéral</span>' : ''}</span>
+          <small>${texteModele(e)}${e.mesure !== 'charge' ? ` · ${MESURES[e.mesure].toLowerCase()}` : ''}</small></div>`).join('')}
         <small class="repos-lecture">${I.chrono} repos ${duree(b.repos)}</small></div></article>`).join('') || '<p class="vide">Ce split est vide.</p>'}</div>`;
   window.scrollTo(0, 0);
 }
@@ -206,8 +204,7 @@ export function fenetreModeleExo(cx, bloc, exo) {
       </div>
       <p class="aide" data-aide-echauffement ${e.mesure === 'echauffement' ? '' : 'hidden'}>Un échauffement se coche simplement en séance : pas de séries, pas de repos, pas de stats.</p>
       ${champMuscles(e.muscles)}
-      <label class="champ"><span>Note</span><textarea name="note" rows="3" placeholder="Tempo 3-1-1, bras opposé en tension, demi-reps en fin de série…">${esc(e.note)}</textarea></label>
-      ${champLiens(e.liens)}
+      ${champConseils(e, 'Tempo 3-1-1, bras opposé en tension, demi-reps en fin de série… Une adresse collée ici devient un lien.')}
       <button class="btn btn-principal btn-large">Enregistrer</button>
       ${nouveau ? '' : '<div class="actions-sec"><button type="button" class="lien danger" data-f="supprimer">Supprimer cet exercice</button></div>'}
     </form>`, (fd, form) => {

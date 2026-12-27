@@ -23,7 +23,7 @@ import { choisirSemaine, fenetreJournee, fenetreNuit, fenetreType } from './ecra
 import { fenetreNoter } from './ecrans/carnet.js';
 import { corpsPendant, fenetreMesure, fenetrePointCorps, fenetrePoints, fenetreRepere, fenetreTaille } from './ecrans/corps.js';
 import { ajouterAuModele, cxIdee, fenetreCategories, fenetreInfosIdee, fenetreNote, fenetreVersIdee, filtreIdees, nomIdee, nouvelleIdee, vueIdee, vueIdees } from './ecrans/exos.js';
-import { ouvrirLiens } from './ecrans/liens.js';
+import { fenetreConseils, ouvrirLiens } from './ecrans/liens.js';
 import { fenetreListeMuscles } from './ecrans/muscles.js';
 import { filtreNutrition, vueNutrition } from './ecrans/nutrition.js';
 import { choixCouleurSplit, fenetreBascule, vueProgramme } from './ecrans/programmes.js';
@@ -32,7 +32,7 @@ import { affluenceOuverte, choisirFrise, fenetreHoraires, fenetreHeureAffluence,
 import { fenetreRappel, suivreRappels } from './ecrans/rappels.js';
 import * as RAP from './rappels.js';
 import { exporterTout, revenirAvantImport, vueIllisible } from './ecrans/sauvegarde.js';
-import { basculerVeille, actifs, active, basculerChrono, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
+import { basculerVeille, actifs, active, basculerChrono, conseilsExo, fenetreAjout, fenetreDemarrage, fenetreDureeBloc, fenetreExo, fenetreFin, fenetreMenuSeance, fenetreSerie, gererVeille, majFinBloc, remettreChrono, reprendreSiPause, serieIncomplete, tic, trouver, vueRecap, vueSeance } from './ecrans/seance.js';
 import { cxSplit, fenetreModeleExo, fenetreModeleRepos, vueSplit } from './ecrans/split.js';
 import { fenetreCouloir } from './ecrans/stats.js';
 import { commencerReleve, fenetreAvantMesure, fenetrePdfReleves, fenetreTension, mesurerBloc, texteReleveTension, vueReleve, vueTension } from './ecrans/tension.js';
@@ -66,6 +66,8 @@ app.addEventListener('click', (ev) => {
     case 'journee': return fenetreJournee(d.date);
     case 'maladies': return aller('#/maladies');
     case 'vaccins': return aller('#/vaccins');
+    case 'conseils-recap': return fenetreConseils(S.seance(d.id).blocs.flatMap((b) => b.exos).find((e) => e.id === d.exo));
+    case 'conseils-lecture': return fenetreConseils(S.programme(d.programme).splits.find((x) => x.id === d.split).blocs.flatMap((b) => b.exos).find((e) => e.id === d.exo));
     case 'groupe-sanguin': return aller('#/groupe-sanguin');
     case 'nouvelle-maladie': return fenetreMaladie(null);
     case 'maladie': return aller(`#/maladie/${d.id}`);
@@ -363,6 +365,7 @@ app.addEventListener('click', (ev) => {
     }
     case 'editer-serie': return fenetreSerie(s, d.bloc, d.exo, +d.i);
     case 'liens-exo': return ouvrirLiens(trouver(s, d.bloc, d.exo).e);
+    case 'conseils-exo': return conseilsExo(s, d.bloc, d.exo);
     case 'duree-bloc': return fenetreDureeBloc(s, s.blocs.find((x) => x.id === d.bloc));
     case 'editer-exo': return fenetreExo(s, d.bloc, d.exo);
     case 'ajouter-serie': {

@@ -93,8 +93,8 @@ export const aDesConseils = (e) => !!(e?.note?.trim() || e?.liens?.length);
 export function boutonConseils(e, attributs = '') {
   if (!aDesConseils(e)) return '';
   const n = (e.liens || []).length;
-  const dedans = `${I.ampoule}<span>Conseils</span>${n ? `<span class="nb-liens">${I.maillon}${n}</span>` : ''}`;
-  return attributs ? `<button type="button" class="conseils" ${attributs} aria-label="Conseils${n ? `, ${n} lien${n > 1 ? 's' : ''}` : ''}">${dedans}</button>` : `<span class="conseils inerte">${dedans}</span>`;
+  const dedans = `${I.ampoule}${n ? `<span class="nb-liens">${I.maillon}${n > 1 ? n : ''}</span>` : ''}`; // icônes seules : l'ampoule, et le lien s'il y en a
+  return attributs ? `<button type="button" class="conseils" ${attributs} aria-label="Conseils${n ? `, ${n} lien${n > 1 ? 's' : ''}` : ''}">${dedans}</button>` : `<span class="conseils inerte" title="Conseils">${dedans}</span>`;
 }
 
 /** Le texte, avec ses adresses rendues cliquables. */

@@ -45,6 +45,12 @@ export function couloirs(p, seances) {
         remplace = e.nom;
       }
       if (!cle) continue;
+      if (e.pause) { // en pause : pas de point, une trace datée
+        let c = parId.get(cle);
+        if (!c) { c = { id: cle, nom: e.nom, mesure: e.mesure, splitId: s.splitId, points: [], retire: true }; parId.set(cle, c); ordre.push(c); }
+        (c.pauses ||= []).push({ date: s.date, note: e.pauseNote || '' });
+        continue;
+      }
       if (!faites(e).length) continue;
       let c = parId.get(cle);
       if (!c) { // exercice retiré du modèle depuis : on garde son historique
@@ -62,6 +68,8 @@ export function couloirs(p, seances) {
       });
     }
   }
+  // Retraits notés dans le split (date et raison), depuis la v24.
+  for (const sp of p.splits) for (const r of sp.retires || []) { const c = parId.get(r.id); if (c) { c.retireLe = r.le; c.retireNote = r.note || ''; } }
   for (const c of ordre) {
     c.unite = c.points[c.points.length - 1]?.unite || (c.mesure === 'temps' ? 's' : c.mesure === 'cardio' ? 'min' : c.mesure === 'pdc' ? 'reps' : 'kg');
     const pts = c.points.filter((x) => !x.remplace && x.unite === c.unite);

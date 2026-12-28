@@ -40,7 +40,7 @@ export function vueStats(p) {
     const pts = c.points;
     const evo = c.evolution;
     return `<li><button class="ligne-couloir" data-action="couloir" data-id="${c.id}">
-      <span class="lc-nom"><strong>${esc(c.nom)}</strong><small>${pts.length ? `${pts.length} séance${pts.length > 1 ? 's' : ''}` : 'pas encore fait'}${c.retire ? ' · retiré du modèle' : ''}</small></span>
+      <span class="lc-nom"><strong>${esc(c.nom)}</strong><small>${pts.length ? `${pts.length} séance${pts.length > 1 ? 's' : ''}` : 'pas encore fait'}${c.retire ? ` · retiré${c.retireLe ? ` le ${dateCourte(c.retireLe)}` : ' du modèle'}` : ''}</small></span>
       ${pts.length ? G.mini(pts.map((x) => x.volume), pts.map((x, i) => (x.remplace ? i : -1)).filter((i) => i >= 0)) : ''}
       <span class="lc-val">${pts.length ? `<b>${fmtVolume(pts[pts.length - 1].volume, pts[pts.length - 1].unite)}</b><small class="${evo > 0 ? 'hausse' : evo < 0 ? 'baisse' : ''}">${evo != null ? pctTexte(evo) : '–'}</small>` : ''}</span>
     </button></li>`;
@@ -132,6 +132,9 @@ export function fenetreCouloir(c) {
   ouvrirFenetre(`
     <h2>${esc(c.nom)}</h2>
     <p class="aide">${c.unite === 'min' ? 'Minutes de cardio' : c.unite === 'kg' ? `Tonnage${c.mesure === 'pdc' ? ' (poids du corps × pourcentage + lest)' : ''}` : c.unite === 'reps' ? 'Répétitions totales' : 'Durée totale'} par séance${c.evolution != null ? ` · <b>${pctTexte(c.evolution)}</b> entre la première et la dernière` : ''}.</p>
+    ${c.pauses?.length || c.retireLe ? `<ul class="trace-exo">${[...(c.pauses || []).map((x) => ({ date: x.date, html: `${I.pause}<span>En pause le ${dateCourte(x.date)}${x.note ? ` · <em>${esc(x.note)}</em>` : ''}</span>` })),
+      ...(c.retireLe ? [{ date: c.retireLe, html: `${I.croix}<span>Retiré du split le ${dateCourte(c.retireLe)}${c.retireNote ? ` · <em>${esc(c.retireNote)}</em>` : ''}</span>` }] : [])]
+      .sort((a, b) => a.date.localeCompare(b.date)).map((x) => `<li>${x.html}</li>`).join('')}</ul>` : ''}
     ${pts.length ? G.courbe({ points: pts.map((x) => ({ etiquette: dateCourte(x.date), y: x.volume, creux: !!x.remplace, tip: `${fmtVolume(x.volume, x.unite)}\n${dateCourte(x.date)}${x.remplace ? ` · remplacé par ${x.remplace}` : ''}` })), format: c.unite === 's' ? (v) => duree(v) : fmtCourt, temps: c.unite === 's' }) : ''}
     <table class="table-couloir">
       <thead><tr><th>Date</th><th>Séries faites</th><th>Volume</th></tr></thead>

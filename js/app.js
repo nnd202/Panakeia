@@ -40,7 +40,7 @@ import { activerGlisser } from './glisser.js';
 import { demarrerHistorique } from './historique.js';
 import { route } from './navigation.js';
 import { proteger } from './stockage.js';
-import { U, aaaammjj, aller, app, appliquerCouleur, confirmerDeux, couche, fenetreNom, fermer, flottant, maintenantHM, partagerFichier, partagerPdf, remplacer, retour, suivreZoneVisible, toast } from './ui.js';
+import { U, aaaammjj, aller, app, appliquerCouleur, confirmerDeux, couche, esc, fenetreNom, fermer, flottant, maintenantHM, majuscule, ouvrirFenetre, partagerFichier, partagerPdf, remplacer, retour, suivreZoneVisible, toast } from './ui.js';
 
 // --- Actions ------------------------------------------------------------------------
 
@@ -335,9 +335,22 @@ app.addEventListener('click', (ev) => {
       if (!s.debut) return fenetreDemarrage(s, fin);
       return fin();
     }
+    case 'pause-exo': case 'reprendre-pause': {
+      // Pause pour cette séance : ni fait, ni manqué, ni durée. Rien de coché, sinon c'est une série passée.
+      const { e } = trouver(s, d.bloc, d.exo), bl = s.blocs.find((x) => x.id === d.bloc);
+      if (d.action === 'pause-exo') { if (e.series.some((x) => x.fait)) return; e.pause = true; e.series.forEach((x) => { x.saute = true; }); }
+      else { delete e.pause; e.series.forEach((x) => { delete x.saute; }); }
+      majFinBloc(s, bl); S.enregistrer(); vueSeance();
+      return toast(d.action === 'pause-exo' ? `${e.nom} en pause pour cette séance` : `${e.nom} repris`);
+    }
+    case 'note-pause': {
+      const { e } = trouver(s, d.bloc, d.exo);
+      return ouvrirFenetre(`<form><h2>${esc(e.nom)} <small>en pause</small></h2><label class="champ"><span>Note <small>gardée dans les stats de l'exercice</small></span><textarea name="note" rows="3" maxlength="200" placeholder="Essai d'un remplaçant, épaule sensible…">${esc(e.pauseNote || '')}</textarea></label><button class="btn btn-principal btn-large">Enregistrer</button></form>`,
+        (fd) => { const t = String(fd.get('note') || '').trim(); if (t) e.pauseNote = majuscule(t); else delete e.pauseNote; S.enregistrer(); fermer(); vueSeance(); });
+    }
     case 'reprendre-exo': {
       const bl = s.blocs.find((x) => x.id === d.bloc);
-      actifs(bl).forEach((e) => e.series.forEach((x) => { delete x.saute; }));
+      actifs(bl).forEach((e) => { delete e.pause; e.series.forEach((x) => { delete x.saute; }); });
       majFinBloc(s, bl); S.enregistrer();
       return vueSeance();
     }

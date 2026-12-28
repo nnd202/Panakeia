@@ -41,25 +41,26 @@ function valeurs(e, s) {
 /** Écart d'une série validée avec la même série de la dernière séance du split : { v, unite }, ou rien. */
 function ecartSerie(e, s, pe, si, date, datePrec) {
   const p = pe?.series[si];
+  if (e.pause) return null;
   if (!s.fait || !p?.fait || e.mesure === 'echauffement' || pe.mesure !== e.mesure) return null;
   const v = (x, d) => volumeSerie(e, { ...x, fait: true }, d);
   const unite = enKg(e, date) ? 'kg' : e.mesure === 'temps' ? 's' : 'reps';
   return { v: Math.round((v(s, date) - v(p, datePrec)) * 10) / 10, unite };
 }
 
-/** « +40 », « −20 », « 0 » (tonnage de la série) : avec un point quand la série dépasse la dernière fois. */
+/** « +40 », « −20 », « 0 » : tonnage de la série comparé à la dernière fois. Les chiffres suffisent, sans point (v24). */
 function marqueEcart(x) {
   if (!x) return '';
   const t = x.v > 0 ? `+${kg(x.v)}` : x.v < 0 ? `\u2212${kg(-x.v)}` : '0';
   // En kg, pas d'unité : c'est le tonnage de la série, comme sous le titre.
-  return `<span class="ecart-serie ${x.v > 0 ? 'plus' : x.v < 0 ? 'moins' : 'egal'}" aria-label="${x.v > 0 ? 'Plus' : x.v < 0 ? 'Moins' : 'Autant'} que la dernière fois">${x.v > 0 ? '<span class="modifie"></span>' : ''}${t}${x.v && x.unite !== 'kg' ? `<small>${x.unite}</small>` : ''}</span>`;
+  return `<span class="ecart-serie ${x.v > 0 ? 'plus' : x.v < 0 ? 'moins' : 'egal'}" aria-label="${x.v > 0 ? 'Plus' : x.v < 0 ? 'Moins' : 'Autant'} que la dernière fois">${t}${x.v && x.unite !== 'kg' ? `<small>${x.unite}</small>` : ''}</span>`;
 }
 
-function ligneSerie(b, e, si, numero, prec, pb, date) {
+function ligneSerie(b, e, si, numero, dern, date) {
   const s = e.series[si];
-  if (!s) return '';
-  const pe = pb && e.src && !e.remplace ? pb.exos.find((x) => x.src === e.src && !x.remplace) : null;
-  const ecart = ecartSerie(e, s, pe, si, date, prec?.date);
+  if (!s || e.pause) return '';
+  const d = dern.get(e.id);
+  const ecart = ecartSerie(e, s, d?.pe, si, date, d?.seance.date);
   return `
     <div class="serie ${s.fait ? 'faite' : ''} ${s.saute ? 'sautee' : ''}">
       <span class="serie-num">${numero}</span>
@@ -97,7 +98,7 @@ function etiquettes(e, s) {
  */
 export function majFinBloc(s, b) {
   if (!b || s.passee || s.edition || !s.debut) return;
-  if (!blocFini(b)) { delete b.finA; delete b.duree; return; }
+  if (!blocFini(b) || actifs(b).every((e) => e.pause)) { delete b.finA; delete b.duree; return; } // tout en pause : aucune durée
   if (b.finA) return;
   b.finA = Date.now();
   const avant = s.blocs.filter((x) => x !== b && x.finA && x.finA <= b.finA).map((x) => x.finA);
@@ -121,7 +122,7 @@ function estimations(s) {
   const moy = S.dureesMoyennes(s.programmeId, s.splitId);
   const repere = Math.max(new Date(s.debut).getTime(), ...s.blocs.filter((b) => b.finA).map((b) => b.finA));
   const maintenant = Date.now();
-  const restants = s.blocs.filter((b) => actifs(b).length && !blocFini(b) && !b.exos.every((e) => e.mesure === 'echauffement'));
+  const restants = s.blocs.filter((b) => actifs(b).length && !blocFini(b) && !actifs(b).every((e) => e.pause) && !b.exos.every((e) => e.mesure === 'echauffement'));
   const encours = restants.find(blocEntame);
   const ordre = encours ? [encours, ...restants.filter((b) => b !== encours)] : restants;
   let curseur = repere + pauseEntre(s, repere, maintenant);
@@ -169,22 +170,36 @@ function tonnageBloc(b, date) {
   return enKilos ? Math.round(t) : null;
 }
 
-/** Même bloc (même origine dans le modèle) à la séance précédente du split. */
-function blocPrecedent(prec, b) {
-  return prec && b.src ? prec.blocs.find((x) => x.src === b.src) || null : null;
+/**
+ * La dernière séance du split, avant celle-ci, où ce test trouve quelque chose de vraiment fait.
+ * Un exercice en pause ou passé ne compte pas : on remonte à la fois d'avant (v24).
+ */
+function derniereFaite(s, test) {
+  const cle = (x) => x.date + (x.debut || '');
+  const l = S.seancesDe(s.programmeId).filter((x) => x.splitId === s.splitId && x.id !== s.id && cle(x) < cle(s));
+  for (let k = l.length - 1; k >= 0; k--) { const r = test(l[k]); if (r) return { seance: l[k], ...r }; }
+  return null;
 }
+const fait = (e) => !e.remplacePar && e.series.some((x) => x.fait);
+/** Même exercice (même origine dans le modèle), la dernière fois qu'il a été fait. */
+export const exoDernier = (s, e) => (e.src && !e.remplace ? derniereFaite(s, (x) => { const pe = x.blocs.flatMap((b) => b.exos).find((y) => y.src === e.src && !y.remplace && fait(y)); return pe ? { pe } : null; }) : null);
+/** Même bloc, la dernière fois qu'il a été fait. */
+const blocDernier = (s, b) => (b.src ? derniereFaite(s, (x) => { const pb = x.blocs.find((y) => y.src === b.src); return pb && pb.exos.some(fait) ? { pb } : null; }) : null);
 
 /** « 820 kg · la dernière fois 1 580 kg » sous le titre du bloc. */
 function ligneTonnage(s, b, prec) {
+  if (actifs(b).every((e) => e.pause)) return ''; // en pause : rien à comparer
   const t = tonnageBloc(b, s.date);
   if (t == null) return '';
-  const pb = blocPrecedent(prec, b);
-  const avant = pb ? tonnageBloc(pb, prec.date) : null;
+  const d = blocDernier(s, b);
+  const avant = d ? tonnageBloc(d.pb, d.seance.date) : null;
   if (!avant && !t) return '';
   const fini = blocFini(b);
   const ecart = fini && avant ? t - avant : null;
   const classe = avant && t >= avant ? 'atteint' : '';
-  return `<small class="bloc-ton ${classe}"><b>${kg(t)} kg</b>${avant ? ` · la dernière fois ${kg(avant)} kg` : ''}${ecart ? ` <span class="ecart">(${ecart > 0 ? '+' : '−'}${kg(Math.abs(ecart))})</span>` : ''}</small>`;
+  // Pas fait à la séance précédente (pause) : on dit de quand date la comparaison.
+  const quand = d && d.seance.id !== prec?.id ? `le ${dateCourte(d.seance.date)}` : 'la dernière fois';
+  return `<small class="bloc-ton ${classe}"><b>${kg(t)} kg</b>${avant ? ` · ${quand} ${kg(avant)} kg` : ''}${ecart ? ` <span class="ecart">(${ecart > 0 ? '+' : '−'}${kg(Math.abs(ecart))})</span>` : ''}</small>`;
 }
 
 function resumeBloc(b) {
@@ -192,6 +207,14 @@ function resumeBloc(b) {
   for (const e of actifs(b)) { total += seriesExo(e); faites += seriesExo(e, true); }
   if (!total) return ''; // bloc d'échauffement ou de cardio : la coche suffit
   return `${faites}/${total}`;
+}
+
+/** Pause d'un exercice pour cette séance : seulement tant qu'aucune série n'est cochée. */
+function boutonPause(b, e) {
+  if (e.mesure === 'echauffement') return '';
+  if (e.pause) return `<button class="btn-pause-exo" data-action="reprendre-pause" data-bloc="${b.id}" data-exo="${e.id}" aria-label="Reprendre ${esc(e.nom)}">${I.play}</button>`;
+  if (e.series.some((x) => x.fait)) return '';
+  return `<button class="btn-pause-exo" data-action="pause-exo" data-bloc="${b.id}" data-exo="${e.id}" aria-label="Mettre ${esc(e.nom)} en pause pour cette séance">${I.pause}</button>`;
 }
 
 function carteBloc(s, b, est, prec) {
@@ -208,10 +231,11 @@ function carteBloc(s, b, est, prec) {
   const multi = exos.length > 1;
   const fini = blocFini(b);
   const titres = exos.map((e) => `
-    <div class="exo-titre">
+    <div class="exo-titre${e.pause ? ' en-pause' : ''}">
       <button class="exo-nom" data-action="editer-exo" data-bloc="${b.id}" data-exo="${e.id}">${esc(e.nom)}</button>
       ${boutonConseils(e, `data-action="conseils-exo" data-bloc="${b.id}" data-exo="${e.id}"`)}
       ${b.replie ? '' : etiquettes(e, s)}
+      ${b.replie && !e.pause ? '' : boutonPause(b, e)}
     </div>`).join('');
 
   const tete = `
@@ -219,23 +243,26 @@ function carteBloc(s, b, est, prec) {
       ${poignee}
       <div class="bloc-titres">${titres}${ligneTonnage(s, b, prec)}${ligneTemps(s, b, est)}</div>
       <button class="bloc-plier" data-action="plier" data-bloc="${b.id}" aria-label="${b.replie ? 'Déplier' : 'Replier'}" aria-expanded="${!b.replie}">
-        ${b.replie ? `<span class="bloc-resume ${fini ? 'fini' : ''}">${fini ? I.check : ''}${resumeBloc(b)}</span>` : (b.repos ? `<span class="bloc-repos">${I.chrono}${duree(b.repos)}</span>` : '')}
+        ${b.replie ? (exos.every((e) => e.pause) ? `<span class="bloc-resume pause">${I.pause}</span>` : `<span class="bloc-resume ${fini ? 'fini' : ''}">${fini ? I.check : ''}${resumeBloc(b)}</span>`) : (b.repos ? `<span class="bloc-repos">${I.chrono}${duree(b.repos)}</span>` : '')}
         <span class="chevron">${b.replie ? I.bas : I.haut}</span>
       </button>
     </div>`;
 
   if (b.replie) return `<article class="bloc replie ${fini ? 'fini' : ''}" data-id="${b.id}">${tete}</article>`;
 
-  const pb = blocPrecedent(prec, b);
+  const dern = new Map(exos.map((e) => [e.id, exoDernier(s, e)]));
+  const enPause = exos.every((e) => e.pause);
   const series = multi
-    ? Array.from({ length: nbTours(b) }, (_, t) => `<div class="tour">${exos.map((e, i) => ligneSerie(b, e, t, i === 0 ? t + 1 : '', prec, pb, s.date)).join('')}</div>`).join('')
-    : `<div class="tour">${exos[0].series.map((_, i) => ligneSerie(b, exos[0], i, exos[0].mesure === 'echauffement' ? '' : i + 1, prec, pb, s.date)).join('')}</div>`;
+    ? Array.from({ length: nbTours(b) }, (_, t) => `<div class="tour">${exos.map((e, i) => ligneSerie(b, e, t, i === 0 ? t + 1 : '', dern, s.date)).join('')}</div>`).join('')
+    : `<div class="tour">${exos[0].series.map((_, i) => ligneSerie(b, exos[0], i, exos[0].mesure === 'echauffement' ? '' : i + 1, dern, s.date)).join('')}</div>`;
+  const pauses = exos.filter((e) => e.pause).map((e) => `<div class="exo-en-pause">${I.pause}<span>${multi ? `<b>${esc(e.nom)}</b> en pause` : 'En pause pour cette séance'}${e.pauseNote ? ` · <em>${esc(e.pauseNote)}</em>` : ''}</span><button class="lien petit" data-action="note-pause" data-bloc="${b.id}" data-exo="${e.id}">${e.pauseNote ? 'Note' : '+ note'}</button></div>`).join('');
 
   return `
     <article class="bloc ${multi ? 'multi' : ''}" data-id="${b.id}">
       ${tete}
-      <div class="series">${series}</div>
-      ${exos.every((e) => e.mesure === 'echauffement') ? '' : `<div class="bloc-pied">
+      ${pauses}
+      ${enPause ? '' : `<div class="series">${series}</div>`}
+      ${exos.every((e) => e.mesure === 'echauffement') || enPause ? '' : `<div class="bloc-pied">
         <button data-action="retirer-serie" data-bloc="${b.id}">${I.moins} ${exos.every((e) => e.mesure === 'cardio') ? 'segment' : 'série'}</button>
         <button data-action="ajouter-serie" data-bloc="${b.id}">${I.plus} ${exos.every((e) => e.mesure === 'cardio') ? 'segment' : 'série'}</button>
         ${!fini ? `<button data-action="terminer-exo" data-bloc="${b.id}">${I.check} Terminer</button>`
@@ -417,6 +444,39 @@ export async function gererVeille() {
   } catch { verrou = null; }
 }
 
+/**
+ * « Combien de reps pour égaler ou dépasser ? » : la même série, la dernière fois où l'exercice a été fait.
+ * Calcul : (tonnage d'alors − paliers dégressifs de maintenant) ÷ charge par rep, arrondi au-dessus.
+ * Recalculé à chaque changement de charge ou de paliers ; toucher un nombre le met dans les reps.
+ */
+function brancherObjectif(s, e, i) {
+  const zone = couche.querySelector('[data-objectif]'), form = zone?.closest('form');
+  const d = exoDernier(s, e), p = d?.pe.series[i];
+  if (!zone || !p?.fait || d.pe.mesure !== e.mesure || ['echauffement', 'cardio'].includes(e.mesure)) return;
+  const quand = d.seance.id === S.precedente(s)?.id ? 'Dernière fois' : `Le ${dateCourte(d.seance.date)}`;
+  const avant = volumeSerie(e, { ...p, fait: true }, d.seance.date);
+  if (!enKg(e, s.date)) { zone.innerHTML = `<p>${quand} : ${texteSerie(d.pe, p)}</p>`; return; }
+  const maj = () => {
+    const cur = { ...lireMesure(new FormData(form), e.mesure), fait: true };
+    if (accepteDegressif(e)) cur.paliers = lirePaliers(couche.querySelector('.degressives [data-paliers]'), e.mesure);
+    const parRep = volumeSerie(e, { ...cur, reps: 1, paliers: [] }, s.date);
+    const paliers = volumeSerie(e, { ...cur, reps: 0 }, s.date);
+    let html = `<p>${quand} : ${texteSerie(d.pe, p)} = <b>${kg(Math.round(avant * 10) / 10)}</b></p>`;
+    if (parRep > 0) {
+      const besoin = (avant - paliers) / parRep, egal = Math.max(1, Math.ceil(besoin - 1e-9));
+      const juste = Math.abs(egal * parRep + paliers - avant) < 0.01;
+      const b = (n) => `<button type="button" class="reps-cible" data-reps="${n}">${n}</button>`;
+      const charge = e.mesure === 'charge' ? `À ${kg(cur.kg)} kg` : 'Avec cette charge';
+      html += `<p>${charge} : ${juste ? `${b(egal)} reps pour égaler · ${b(egal + 1)} pour dépasser` : `${b(egal)} reps pour dépasser (${kg(Math.round((egal * parRep + paliers) * 10) / 10)})`}</p>`;
+    }
+    zone.innerHTML = html;
+  };
+  zone.addEventListener('click', (ev) => { const r = ev.target.closest('[data-reps]'); if (r) { form.querySelector('[name="reps"]').value = r.dataset.reps; maj(); } });
+  form.addEventListener('input', maj);
+  form.addEventListener('click', () => setTimeout(maj)); // boutons + et −, dégressives
+  maj();
+}
+
 export function fenetreSerie(s, blocId, exoId, i) {
   const { e } = trouver(s, blocId, exoId);
   const v = e.series[i];
@@ -425,6 +485,7 @@ export function fenetreSerie(s, blocId, exoId, i) {
       <h2>${esc(e.nom)} <small>série ${i + 1}</small></h2>
       ${v.prevu ? `<p class="aide">Prévu : ${texteSerie(e, v.prevu)}${e.uni ? ' par côté' : ''}</p>` : ''}
       ${champsMesure(e.mesure, v, e)}
+      <div class="objectif" data-objectif></div>
       ${accepteDegressif(e) ? `<div class="degressives ${e.assiste ? 'assiste' : ''}">
         <div data-paliers data-boutons="1">${(v.paliers || []).map((p) => lignePalier(e.mesure, p, true)).join('')}</div>
         <button type="button" class="lien" data-f="ajouter-palier">↘ Ajouter une dégressive</button>
@@ -451,6 +512,7 @@ export function fenetreSerie(s, blocId, exoId, i) {
     if (!s.debut) return fenetreDemarrage(s, fin);
     fin();
   });
+  brancherObjectif(s, e, i);
   const deg = couche.querySelector('.degressives');
   if (deg) deg.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-f="ajouter-palier"]')) ajouterPalier(deg.querySelector('[data-paliers]'), e.mesure, lireFacultatif(couche.querySelector('[name="kg"]')?.value));

@@ -206,7 +206,7 @@ export function fenetreModeleExo(cx, bloc, exo) {
       ${champMuscles(e.muscles)}
       ${champConseils(e, 'Tempo 3-1-1, bras opposé en tension, demi-reps en fin de série… Une adresse collée ici devient un lien.')}
       <button class="btn btn-principal btn-large">Enregistrer</button>
-      ${nouveau ? '' : '<div class="actions-sec"><button type="button" class="lien danger" data-f="supprimer">Supprimer cet exercice</button></div>'}
+      ${nouveau ? '' : `<div class="actions-sec retrait"><label class="champ"><span>Pourquoi le retirer ? <small>facultatif, gardé dans les stats</small></span><input name="noteRetrait" maxlength="200" placeholder="Remplacé par l'écarté poulie haute…" autocomplete="off"></label><button type="button" class="lien danger" data-f="supprimer">Supprimer cet exercice</button></div>`}
     </form>`, (fd, form) => {
     const mesure = fd.get('mesure');
     const pctTxt = String(fd.get('pct') || '').trim();
@@ -264,6 +264,8 @@ export function fenetreModeleExo(cx, bloc, exo) {
   const sup = form.querySelector('[data-f="supprimer"]');
   if (sup) sup.onclick = () => {
     if (!confirmerDeux(sup)) return;
+    // Trace pour les stats : l'exercice garde son historique, avec la date et la raison du retrait.
+    if (cx.propager) { const t = form.elements.noteRetrait?.value.trim(); (cx.porteur.retires ||= []).push({ id: exo.id, nom: exo.nom, le: aujourdhui(), ...(t ? { note: majuscule(t) } : {}) }); }
     bloc.exos = bloc.exos.filter((x) => x.id !== exo.id);
     if (!bloc.exos.length) cx.porteur.blocs = cx.porteur.blocs.filter((x) => x.id !== bloc.id);
     S.enregistrer(); fermer(); cx.rafraichir();

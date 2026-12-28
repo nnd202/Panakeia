@@ -209,14 +209,6 @@ function resumeBloc(b) {
   return `${faites}/${total}`;
 }
 
-/** Pause d'un exercice pour cette séance : seulement tant qu'aucune série n'est cochée. */
-function boutonPause(b, e) {
-  if (e.mesure === 'echauffement') return '';
-  if (e.pause) return `<button class="btn-pause-exo" data-action="reprendre-pause" data-bloc="${b.id}" data-exo="${e.id}" aria-label="Reprendre ${esc(e.nom)}">${I.play}</button>`;
-  if (e.series.some((x) => x.fait)) return '';
-  return `<button class="btn-pause-exo" data-action="pause-exo" data-bloc="${b.id}" data-exo="${e.id}" aria-label="Mettre ${esc(e.nom)} en pause pour cette séance">${I.pause}</button>`;
-}
-
 function carteBloc(s, b, est, prec) {
   const tous = s.blocs.flatMap((x) => x.exos);
   const poignee = `<span class="poignee" data-glisser aria-label="Déplacer">${I.poignee}</span>`;
@@ -230,12 +222,12 @@ function carteBloc(s, b, est, prec) {
   const exos = actifs(b);
   const multi = exos.length > 1;
   const fini = blocFini(b);
+  const enPause = exos.every((e) => e.pause);
   const titres = exos.map((e) => `
-    <div class="exo-titre${e.pause ? ' en-pause' : ''}">
+    <div class="exo-titre${enPause ? ' en-pause' : ''}">
       <button class="exo-nom" data-action="editer-exo" data-bloc="${b.id}" data-exo="${e.id}">${esc(e.nom)}</button>
       ${boutonConseils(e, `data-action="conseils-exo" data-bloc="${b.id}" data-exo="${e.id}"`)}
       ${b.replie ? '' : etiquettes(e, s)}
-      ${b.replie && !e.pause ? '' : boutonPause(b, e)}
     </div>`).join('');
 
   const tete = `
@@ -251,11 +243,13 @@ function carteBloc(s, b, est, prec) {
   if (b.replie) return `<article class="bloc replie ${fini ? 'fini' : ''}" data-id="${b.id}">${tete}</article>`;
 
   const dern = new Map(exos.map((e) => [e.id, exoDernier(s, e)]));
-  const enPause = exos.every((e) => e.pause);
   const series = multi
     ? Array.from({ length: nbTours(b) }, (_, t) => `<div class="tour">${exos.map((e, i) => ligneSerie(b, e, t, i === 0 ? t + 1 : '', dern, s.date)).join('')}</div>`).join('')
     : `<div class="tour">${exos[0].series.map((_, i) => ligneSerie(b, exos[0], i, exos[0].mesure === 'echauffement' ? '' : i + 1, dern, s.date)).join('')}</div>`;
-  const pauses = exos.filter((e) => e.pause).map((e) => `<div class="exo-en-pause">${I.pause}<span>${multi ? `<b>${esc(e.nom)}</b> en pause` : 'En pause pour cette séance'}${e.pauseNote ? ` · <em>${esc(e.pauseNote)}</em>` : ''}</span><button class="lien petit" data-action="note-pause" data-bloc="${b.id}" data-exo="${e.id}">${e.pauseNote ? 'Note' : '+ note'}</button></div>`).join('');
+  // Pause : pour tout le bloc, un exercice composé compris (v25).
+  const note = exos.find((e) => e.pauseNote)?.pauseNote;
+  const pauses = enPause ? `<div class="exo-en-pause"><span>En pause pour cette séance${note ? ` · <em>${esc(note)}</em>` : ''}</span><button class="lien petit" data-action="note-pause" data-bloc="${b.id}">${note ? 'Note' : '+ note'}</button><button class="pied-pause actif" data-action="reprendre-pause" data-bloc="${b.id}" aria-label="Reprendre cet exercice">${I.play}</button></div>` : '';
+  const peutPauser = !exos.some((e) => e.series.some((x) => x.fait)) && !exos.every((e) => e.mesure === 'echauffement');
 
   return `
     <article class="bloc ${multi ? 'multi' : ''}" data-id="${b.id}">
@@ -267,6 +261,7 @@ function carteBloc(s, b, est, prec) {
         <button data-action="ajouter-serie" data-bloc="${b.id}">${I.plus} ${exos.every((e) => e.mesure === 'cardio') ? 'segment' : 'série'}</button>
         ${!fini ? `<button data-action="terminer-exo" data-bloc="${b.id}">${I.check} Terminer</button>`
           : exos.some((e) => e.series.some((x) => x.saute)) ? `<button data-action="reprendre-exo" data-bloc="${b.id}">${I.passer} Reprendre</button>` : ''}
+        ${peutPauser ? `<button class="pied-pause" data-action="pause-exo" data-bloc="${b.id}" aria-label="Mettre en pause pour cette séance">${I.pause}</button>` : ''}
       </div>`}
     </article>`;
 }

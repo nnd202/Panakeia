@@ -336,17 +336,17 @@ app.addEventListener('click', (ev) => {
       return fin();
     }
     case 'pause-exo': case 'reprendre-pause': {
-      // Pause pour cette séance : ni fait, ni manqué, ni durée. Rien de coché, sinon c'est une série passée.
-      const { e } = trouver(s, d.bloc, d.exo), bl = s.blocs.find((x) => x.id === d.bloc);
-      if (d.action === 'pause-exo') { if (e.series.some((x) => x.fait)) return; e.pause = true; e.series.forEach((x) => { x.saute = true; }); }
-      else { delete e.pause; e.series.forEach((x) => { delete x.saute; }); }
+      // Pause du bloc pour cette séance : ni fait, ni manqué, ni durée. Rien de coché, sinon ce sont des séries passées.
+      const bl = s.blocs.find((x) => x.id === d.bloc), l = actifs(bl);
+      if (d.action === 'pause-exo') { if (l.some((e) => e.series.some((x) => x.fait))) return; l.forEach((e) => { e.pause = true; e.series.forEach((x) => { x.saute = true; }); }); }
+      else l.forEach((e) => { delete e.pause; e.series.forEach((x) => { delete x.saute; }); });
       majFinBloc(s, bl); S.enregistrer(); vueSeance();
-      return toast(d.action === 'pause-exo' ? `${e.nom} en pause pour cette séance` : `${e.nom} repris`);
+      return toast(d.action === 'pause-exo' ? 'En pause pour cette séance' : 'Repris');
     }
     case 'note-pause': {
-      const { e } = trouver(s, d.bloc, d.exo);
-      return ouvrirFenetre(`<form><h2>${esc(e.nom)} <small>en pause</small></h2><label class="champ"><span>Note <small>gardée dans les stats de l'exercice</small></span><textarea name="note" rows="3" maxlength="200" placeholder="Essai d'un remplaçant, épaule sensible…">${esc(e.pauseNote || '')}</textarea></label><button class="btn btn-principal btn-large">Enregistrer</button></form>`,
-        (fd) => { const t = String(fd.get('note') || '').trim(); if (t) e.pauseNote = majuscule(t); else delete e.pauseNote; S.enregistrer(); fermer(); vueSeance(); });
+      const l = actifs(s.blocs.find((x) => x.id === d.bloc)), n = l.find((e) => e.pauseNote)?.pauseNote || '';
+      return ouvrirFenetre(`<form><h2>${esc(l.map((e) => e.nom).join(' + '))} <small>en pause</small></h2><label class="champ"><span>Note <small>gardée dans les stats</small></span><textarea name="note" rows="3" maxlength="200" placeholder="Essai d'un remplaçant, épaule sensible…">${esc(n)}</textarea></label><button class="btn btn-principal btn-large">Enregistrer</button></form>`,
+        (fd) => { const t = String(fd.get('note') || '').trim(); l.forEach((e) => { if (t) e.pauseNote = majuscule(t); else delete e.pauseNote; }); S.enregistrer(); fermer(); vueSeance(); });
     }
     case 'reprendre-exo': {
       const bl = s.blocs.find((x) => x.id === d.bloc);

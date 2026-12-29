@@ -13,13 +13,17 @@ const MALADIES = { malade: '#7a6cc0', convalescence: '#bcb2e2' };
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const jourMois = (iso) => `${+iso.slice(8)} ${MOIS[+iso.slice(5, 7) - 1]}`;
 const VUES = { jour: 'Jours', semaine: 'Semaines', mois: 'Mois' };
-const BIEN = TURQUOISES[2], MAL = ROUGES[2];
+const BIEN = TURQUOISES[2], MAL = ROUGES[2], SOMMEIL = '#6b8fb8';
+/** 7,42 → « 7 h 25 » */
+export const heures = (x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 
 /** Une courbe par donnée. double : −5 à +5 autour d'une ligne ; sinon 0 à 10 depuis le bas. */
 const COURBES = [
   { nom: 'Humeur', double: true, v: (j) => E.duJour(j, 'humeur') },
   { nom: 'Forme', double: true, v: (j) => E.duJour(j, 'forme') },
   { nom: 'Nuit', double: true, v: (j) => j.nuit?.note },
+  // Sommeil : temps entre le coucher et le lever, en heures (v26). Ni bien ni mal : une couleur à part.
+  { nom: 'Sommeil', sommeil: true, v: (j) => { const m = Q.dureeNuit(j.nuit); return m ? m / 60 : null; } },
   { nom: 'Journée', double: true, v: (j) => j.journee?.note },
   { nom: 'Stress', v: (j) => j.journee?.stress },
   { nom: 'Colère', v: (j) => j.journee?.colere },
@@ -39,7 +43,7 @@ function points(l, vue, courbes) {
     p.de = p.jours[0].date; p.a = p.jours.at(-1).date;
     p.n = courbes.map((c) => {
       const v = p.jours.map(c.v).filter((x) => x != null);
-      return v.length ? { m: v.reduce((t, x) => t + x, 0) / v.length, forts: v.filter((x) => (c.double ? x <= -3 : x >= 6)).length } : null;
+      return v.length ? { m: v.reduce((t, x) => t + x, 0) / v.length, forts: v.filter((x) => (c.sommeil ? x < 6 : c.double ? x <= -3 : x >= 6)).length } : null;
     });
     p.seances = p.jours.flatMap((j) => [...j.seances.map((s) => s.couleur || FAIT), ...j.libres.map(() => LIBRE)]);
   }
@@ -67,12 +71,14 @@ function frise(pts, courbes, vue, largeur) {
   const bande = (h) => { ys.push(y); const a = y + NOM; y = a + h + ECART; corps += traits.map((i) => `<line x1="${f1(i * pas)}" x2="${f1(i * pas)}" y1="${a - 3}" y2="${a + h + 3}" stroke="#e1e6ea"/>`).join(''); return a; };
   courbes.forEach((c, k) => {
     const h = c.double ? HAUT_DOUBLE : HAUT_SIMPLE, a = bande(h), b = a + h, axe = c.double ? a + h / 2 : b;
-    const Y = (v) => f1(c.double ? axe - (v / 5) * (h / 2) : b - (v / 10) * h);
+    // Sommeil : de 4 h (en bas) à 10 h (en haut), un trait léger à 8 h.
+    const Y = (v) => f1(c.double ? axe - (v / 5) * (h / 2) : c.sommeil ? b - Math.max(0, Math.min(1, (v - 4) / 6)) * h : b - (v / 10) * h);
+    if (c.sommeil) corps += `<line x1="0" x2="${W}" y1="${Y(8)}" y2="${Y(8)}" stroke="#d6dee6" stroke-dasharray="3 4"/><text x="${W - 2}" y="${Y(8) - 3}" font-size="9" fill="#97a3ad" text-anchor="end">8 h</text>`;
     corps += `<line x1="0" x2="${W}" y1="${axe}" y2="${axe}" stroke="#dde3e7"/>`;
     const debut = pts.findIndex((p) => p.n[k]);
     let ligne = '', aire = '', croix = '', suite = [];
     const finir = () => {
-      if (suite.length === 1) { const v = pts[suite[0]].n[k].m; corps += `<circle cx="${X(suite[0])}" cy="${Y(v)}" r="2.2" fill="${c.double && v >= 0 ? BIEN : MAL}"/>`; }
+      if (suite.length === 1) { const v = pts[suite[0]].n[k].m; corps += `<circle cx="${X(suite[0])}" cy="${Y(v)}" r="2.2" fill="${c.sommeil ? SOMMEIL : c.double && v >= 0 ? BIEN : MAL}"/>`; }
       if (suite.length > 1) {
         // Passe exactement par les notes, sans jamais les dépasser.
         const d = suite.map((i, q) => { const v = Y(pts[i].n[k].m); if (!q) return `M${X(i)} ${v}`; const m = f1(X(i) - pas / 2); return `C${m} ${Y(pts[i - 1].n[k].m)} ${m} ${v} ${X(i)} ${v}`; }).join('');
@@ -88,7 +94,7 @@ function frise(pts, courbes, vue, largeur) {
     });
     finir();
     const moitie = (id, y0, y1, couleur) => `<clipPath id="${id}"><rect x="0" y="${y0}" width="${W}" height="${y1 - y0}"/></clipPath><g clip-path="url(#${id})"><path d="${aire}" fill="${couleur}" fill-opacity=".16"/><path d="${ligne}" fill="none" stroke="${couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-    if (ligne) corps += c.double ? moitie(`ens-h${k}`, a - 3, axe, BIEN) + moitie(`ens-b${k}`, axe, b + 3, MAL) : moitie(`ens-h${k}`, a - 3, b + 3, MAL);
+    if (ligne) corps += c.double ? moitie(`ens-h${k}`, a - 3, axe, BIEN) + moitie(`ens-b${k}`, axe, b + 3, MAL) : moitie(`ens-h${k}`, a - 3, b + 3, c.sommeil ? SOMMEIL : MAL);
     if (croix) corps += `<path d="${croix}" fill="none" stroke="#98a3ac" stroke-width="1.1" stroke-linecap="round"/>`;
   });
   // Séances : une perle par séance ; par semaine ou par mois, une barre selon leur nombre.
@@ -102,11 +108,30 @@ function frise(pts, courbes, vue, largeur) {
 }
 const texteSvg = (x, t, ancre = 'start') => `<text x="${x}" y="11" font-size="10.5" fill="#5f6873" text-anchor="${ancre}">${t}</text>`;
 
+/**
+ * Moyennes de sommeil autour du point choisi : sa semaine (lundi à dimanche), son mois, et tout ce qui est noté.
+ * Une nuit sans coucher ou sans lever ne compte pas.
+ */
+function moyennesSommeil(iso) {
+  const tous = E.jours(E.premiereDate(), aujourdhui()).map((j) => ({ date: j.date, h: Q.dureeNuit(j.nuit) / 60 })).filter((x) => x.h);
+  if (!tous.length) return '';
+  const moy = (l) => (l.length ? `<b>${heures(l.reduce((t, x) => t + x.h, 0) / l.length)}</b><small>${pluriel(l.length, 'nuit')}</small>` : '<small>rien de noté</small>');
+  const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const lun = d.toISOString().slice(0, 10); d.setDate(d.getDate() + 6); const dim = d.toISOString().slice(0, 10);
+  const mois = new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  return `<section class="carte-graphe ens-sommeil"><h3>Sommeil moyen</h3>
+    <div><span>Semaine du ${jourMois(lun)}</span>${moy(tous.filter((x) => x.date >= lun && x.date <= dim))}</div>
+    <div><span>${mois.charAt(0).toUpperCase() + mois.slice(1)}</span>${moy(tous.filter((x) => x.date.slice(0, 7) === iso.slice(0, 7)))}</div>
+    <div><span>Depuis le ${jourMois(tous[0].date)}</span>${moy(tous)}</div>
+    <p class="aide">Du coucher au lever, sans retirer les réveils.</p></section>`;
+}
+
 const pluriel = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 /** Ce qu'on lit à droite de chaque nom. */
 function valeur(p, c, k, vue) {
   const n = p.n[k];
   if (!n) return c.sansCroix ? '–' : '<small class="seul">pas noté</small>';
+  if (c.sommeil) return vue === 'jour' || !n.forts ? heures(n.m) : `<small>${pluriel(n.forts, 'nuit')} courte${n.forts > 1 ? 's' : ''}</small>${heures(n.m)}`;
   const v = Math.abs(n.m) < 0.05 ? 0 : f1(n.m);
   const t = signe(v, c.double).replace('.', ',') + (c.double ? '' : '<em>/10</em>');
   return vue === 'jour' || !n.forts ? t : `<small>${n.forts} ${n.forts > 1 ? 'jours' : 'jour'} ${c.double ? 'dur' : 'fort'}${n.forts > 1 ? 's' : ''}</small>${t}`;
@@ -204,6 +229,7 @@ export function vueEnsemble() {
       <div class="ens-curseur" data-curseur role="slider" tabindex="0" aria-label="Se déplacer" aria-valuemin="1" aria-valuemax="${pts.length}"><i></i></div>
     </section>
     <section class="carte-graphe ens-jour" data-jour-lu></section>
+    <div data-sommeil></div>
     <div data-resume></div>
     <p class="aide">Au-dessus de la ligne, ça va ; en dessous, ça ne va pas. Stress, colère et douleur partent du bas et montent quand c'est fort. Petite croix : pas noté.${e.vue === 'jour' ? ' Blessure : entre deux points, la dernière intensité notée est gardée.' : ' Chaque point est une moyenne.'}</p>`;
   const $ = (q) => app.querySelector(q);
@@ -237,6 +263,7 @@ export function vueEnsemble() {
       lu.querySelectorAll('[data-vers]').forEach((b) => { b.onclick = () => changer(b.dataset.vers); });
     }
     const an = p.a.slice(0, 4);
+    $('[data-sommeil]').innerHTML = moyennesSommeil(p.a);
     if (an !== annee) { annee = an; $('[data-resume]').innerHTML = resumeAnnee(E.jours(`${an}-01-01`, `${an}-12-31`), an); }
   };
   const borne = (k) => Math.max(0, Math.min(pts.length - 1, k));

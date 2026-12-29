@@ -1448,3 +1448,12 @@ button.conseils::after { content: ''; position: absolute; inset: -10px -8px; }
 .objectif p { margin: 0; line-height: 1.6; }
 .objectif b { color: var(--texte); }
 .reps-cible { display: inline-grid; place-items: center; min-width: 34px; height: 28px; padding: 0 8px; margin: 0 2px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 14%, #fff); color: var(--accent); font: inherit; font-weight: 700; font-size: 14px; }
+
+/* Sommeil moyen (v26) */
+.ens-sommeil { margin-top: 12px; }
+.ens-sommeil h3 { margin: 0 0 6px; font-size: 15px; }
+.ens-sommeil div { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--trait); font-size: 14px; }
+.ens-sommeil div span { flex: 1; color: var(--texte-2); }
+.ens-sommeil div b { font-variant-numeric: tabular-nums; }
+.ens-sommeil div small { width: 64px; text-align: right; color: var(--texte-3); font-size: 12px; }
+.ens-sommeil .aide { margin: 8px 0 0; }

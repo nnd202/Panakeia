@@ -50,10 +50,10 @@ function points(l, vue, courbes) {
   return r;
 }
 
-const DATES = 18, NOM = 22, ECART = 12, HAUT_DOUBLE = 44, HAUT_SIMPLE = 34, HAUT_SEANCES = 22;
+const DATES = 18, NOM = 22, ECART = 12, HAUT_DOUBLE = 44, HAUT_SIMPLE = 34, HAUT_SEANCES = 22, HAUT_REPERE = 16, REPERE = '#8d7bb8';
 const f1 = (x) => Math.round(x * 10) / 10;
 /** Le dessin entier, plus large que l'écran : on le fait défiler. ys : haut de chaque nom. */
-function frise(pts, courbes, vue, largeur) {
+function frise(pts, courbes, vue, largeur, reps = []) {
   const pas = vue === 'jour' ? largeur / 28 : vue === 'semaine' ? largeur / 22 : largeur / 12;
   // Peu de points : ils commencent à gauche, le reste est vide.
   const W = Math.max(largeur, pts.length * pas), X = (i) => f1((i + 0.5) * pas);
@@ -97,6 +97,17 @@ function frise(pts, courbes, vue, largeur) {
     if (ligne) corps += c.double ? moitie(`ens-h${k}`, a - 3, axe, BIEN) + moitie(`ens-b${k}`, axe, b + 3, MAL) : moitie(`ens-h${k}`, a - 3, b + 3, c.sommeil ? SOMMEIL : MAL);
     if (croix) corps += `<path d="${croix}" fill="none" stroke="#98a3ac" stroke-width="1.1" stroke-linecap="round"/>`;
   });
+  // Repères d'état : une perle les jours où c'est noté ; par semaine ou par mois, une barre selon la part des jours.
+  reps.forEach((t, k) => {
+    const a = bande(HAUT_REPERE);
+    corps += `<line x1="0" x2="${W}" y1="${a + HAUT_REPERE}" y2="${a + HAUT_REPERE}" stroke="#eef1f3"/>`;
+    pts.forEach((p, i) => {
+      const n = p.reps[k];
+      if (!n) return;
+      if (vue === 'jour') corps += `<circle cx="${X(i)}" cy="${a + HAUT_REPERE / 2}" r="4.2" fill="${REPERE}"/>`;
+      else { const t2 = f1(Math.max(3, (n / p.jours.length) * HAUT_REPERE)); corps += `<rect x="${f1(X(i) - 3.5)}" y="${f1(a + HAUT_REPERE - t2)}" width="7" height="${t2}" rx="2.5" fill="${REPERE}"/>`; }
+    });
+  });
   // Séances : une perle par séance ; par semaine ou par mois, une barre selon leur nombre.
   const a = bande(HAUT_SEANCES), max = Math.max(1, ...pts.map((p) => p.seances.length));
   pts.forEach((p, i) => {
@@ -104,7 +115,7 @@ function frise(pts, courbes, vue, largeur) {
     if (vue === 'jour') p.seances.slice(0, 3).forEach((c, q) => { corps += `<circle cx="${X(i)}" cy="${f1(a + HAUT_SEANCES / 2 + (q - (Math.min(3, n) - 1) / 2) * 8)}" r="${n > 1 ? 3.6 : 4.4}" fill="${c}"/>`; });
     else if (n) { const t = f1(Math.max(4, (n / max) * HAUT_SEANCES)); corps += `<rect x="${f1(X(i) - 3.5)}" y="${f1(a + HAUT_SEANCES - t)}" width="7" height="${t}" rx="2.5" fill="${PROGRAMME}"/>`; }
   });
-  return { W, X, pas, ys, h: y, svg: `<svg class="ens-svg" style="width:${W}px;height:${y}px" viewBox="0 0 ${W} ${y}" role="img" aria-label="${[...courbes.map((c) => c.nom), 'Séances'].join(', ')}">${tete}${corps}</svg>` };
+  return { W, X, pas, ys, h: y, svg: `<svg class="ens-svg" style="width:${W}px;height:${y}px" viewBox="0 0 ${W} ${y}" role="img" aria-label="${[...courbes.map((c) => c.nom), ...reps.map((t) => t.nom || t.emoji), 'Séances'].join(', ')}">${tete}${corps}</svg>` };
 }
 const texteSvg = (x, t, ancre = 'start') => `<text x="${x}" y="11" font-size="10.5" fill="#5f6873" text-anchor="${ancre}">${t}</text>`;
 
@@ -148,7 +159,7 @@ function lecture(j) {
   const titre = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const sommeil = Q.dureeNuit(j.nuit);
   const chiffres = [['nuit', j.nuit?.note, true], ['au lit', sommeil ? dureeSeance(sommeil * 60) : null], ['journée', j.journee?.note, true], ['forme', E.duJour(j, 'forme'), true], ['humeur', E.duJour(j, 'humeur'), true], ['stress', j.journee?.stress], ['colère', j.journee?.colere], ['appétit', Q.APPETITS[j.journee?.appetit]?.court]].filter(([, v]) => v != null);
-  const faits = [j.journee?.sortie && 'Sortie', j.journee?.cheat && 'Cheat meal', j.journee?.alcool && 'Alcool'].filter(Boolean);
+  const faits = [j.journee?.sortie && 'Sortie', j.journee?.cheat && 'Cheat meal', j.journee?.alcool && 'Alcool', ...(j.journee?.etiquettes || []).map((id) => Q.etiquette(id)).filter(Boolean).map((t) => esc(Q.texteEtiquette(t)))].filter(Boolean);
   const ligne = (action, id, couleur, nom, detail) => `<button class="jour-ligne" data-action="${action}" data-id="${id}"><i style="background:${couleur}"></i><strong>${esc(nom)}</strong><small>${detail}</small>${I.droite}</button>`;
   const suites = [
     ...j.seances.map((s) => ligne('recap', s.id, s.couleur || FAIT, s.nom, s.ressenti ? `ressenti ${s.ressenti}/10` : 'séance')),
@@ -234,9 +245,12 @@ export function vueEnsemble() {
     <p class="aide">Au-dessus de la ligne, ça va ; en dessous, ça ne va pas. Stress, colère et douleur partent du bas et montent quand c'est fort. Petite croix : pas noté.${e.vue === 'jour' ? ' Blessure : entre deux points, la dernière intensité notée est gardée.' : ' Chaque point est une moyenne.'}</p>`;
   const $ = (q) => app.querySelector(q);
   const zone = $('[data-zone]'), trait = $('[data-trait]'), curseur = $('[data-curseur]'), bouton = curseur.firstElementChild, lu = $('[data-jour-lu]');
-  const large = zone.clientWidth, f = frise(pts, courbes, e.vue, large);
+  // Repères d'état notés au moins une fois sur la période.
+  const reps = Q.etiquettes().filter((t) => l.some((j) => j.journee?.etiquettes?.includes(t.id)));
+  pts.forEach((p) => { p.reps = reps.map((t) => p.jours.filter((j) => j.journee?.etiquettes?.includes(t.id)).length); });
+  const large = zone.clientWidth, f = frise(pts, courbes, e.vue, large, reps);
   zone.innerHTML = f.svg;
-  $('[data-noms]').innerHTML = [...courbes.map((c) => c.nom), 'Séances'].map((n, k) => `<div class="ens-nom" style="top:${f.ys[k]}px"><strong>${n}</strong><span></span></div>`).join('');
+  $('[data-noms]').innerHTML = [...courbes.map((c) => c.nom), ...reps.map((t) => esc(Q.texteEtiquette(t, t.montrerNom))), 'Séances'].map((n, k) => `<div class="ens-nom" style="top:${f.ys[k]}px"><strong>${n}</strong><span></span></div>`).join('');
   const valeurs = [...app.querySelectorAll('.ens-nom span')];
   let i = Math.max(0, pts.findIndex((p) => e.jour <= p.a)), x = 0, annee = null;
 
@@ -246,6 +260,7 @@ export function vueEnsemble() {
     const p = pts[i];
     $('[data-vers-jour]').textContent = titrePoint(p, e.vue);
     courbes.forEach((c, k) => { valeurs[k].innerHTML = valeur(p, c, k, e.vue); });
+    reps.forEach((t, k) => { const n = p.reps[k]; valeurs[courbes.length + k].innerHTML = e.vue === 'jour' ? (n ? 'oui' : '–') : n ? `${n} j<em>/${p.jours.length}</em>` : '–'; });
     valeurs.at(-1).innerHTML = e.vue === 'jour' ? p.jours[0].seances.map((s) => esc(s.nom)).concat(p.jours[0].libres.map((s) => esc(s.nom))).join(' · ') || '–' : p.seances.length || '–';
     $('[data-pas="-1"]').disabled = !i; $('[data-pas="1"]').disabled = i === pts.length - 1;
     curseur.setAttribute('aria-valuenow', i + 1); curseur.setAttribute('aria-valuetext', titrePoint(p, e.vue));

@@ -83,7 +83,7 @@ export function definirSemaine(i, type) {
 export const lire = (quoi, iso) => quotidien().jours[iso]?.[quoi] || null;
 /** Enregistre ce qui est rempli ; tout vide = rien de noté. Renvoie true s'il reste quelque chose. */
 export function noter(quoi, iso, valeurs) {
-  const v = Object.fromEntries(Object.entries(valeurs).filter(([, x]) => x != null && x !== '' && x !== false));
+  const v = Object.fromEntries(Object.entries(valeurs).filter(([, x]) => x != null && x !== '' && x !== false && !(Array.isArray(x) && !x.length)));
   const j = quotidien().jours;
   const plein = Object.keys(v).length > 0;
   if (plein) (j[iso] ||= {})[quoi] = v; else delete j[iso]?.[quoi];
@@ -96,6 +96,23 @@ export const liste = (quoi) => Object.entries(quotidien().jours).filter(([, j]) 
 const minutes = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
 /** Minutes entre le coucher et le lever, en passant minuit si besoin ; null s'il manque une heure. */
 export const dureeNuit = (n) => (n?.couche && n?.leve ? (minutes(n.leve) - minutes(n.couche) + 1440) % 1440 || null : null);
+
+// --- Repères d'état (v27) ---
+// Un emoji et un nom facultatif, choisis par l'utilisateur ; noté oui ou non dans le bilan de la journée (journee.etiquettes = [id]).
+// Rien ne dit ce qu'ils signifient, et ils n'apparaissent jamais sur l'accueil.
+export const etiquettes = () => quotidien().etiquettes || [];
+export const etiquette = (id) => etiquettes().find((t) => t.id === id);
+/** « 🎧 Bruit blanc », ou l'emoji seul. nom : false pour l'emoji seul même s'il a un nom. */
+export const texteEtiquette = (t, nom = true) => (nom && t.nom ? `${t.emoji} ${t.nom}` : t.emoji);
+export function enregistrerEtiquette(t) {
+  const q = quotidien();
+  q.etiquettes ||= [];
+  if (!t.id) { t.id = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; q.etiquettes.push(t); }
+  enregistrer();
+  return t;
+}
+/** Nombre de jours où ce repère a été noté. */
+export const joursAvec = (id) => Object.values(quotidien().jours).filter((j) => j.journee?.etiquettes?.includes(id)).length;
 
 // --- Ce que je note ---
 export const visible = (quoi, cle) => !quotidien().masques.includes(`${quoi}.${cle}`);

@@ -90,6 +90,13 @@ export function fenetreNuit(iso = aujourdhui()) {
   brancherEffacer('nuit', iso, 'Nuit');
 }
 
+/** Les repères d'état de la journée : les actifs, et un archivé s'il est coché ce jour-là. */
+function repsJournee(v) {
+  const l = Q.etiquettes().filter((t) => !t.archive || v.etiquettes?.includes(t.id));
+  if (!l.length) return '';
+  return `<div><p class="titre-choix">Repères</p><div class="choix reperes-etat">${l.map((t) => `<label class="puce puce-case"><input type="checkbox" name="etiquette" value="${t.id}" ${v.etiquettes?.includes(t.id) ? 'checked' : ''}>${esc(Q.texteEtiquette(t))}</label>`).join('')}</div></div>`;
+}
+
 export function fenetreJournee(iso = aujourdhui()) {
   const existe = Q.lire('journee', iso);
   const v = existe || {};
@@ -101,6 +108,7 @@ export function fenetreJournee(iso = aujourdhui()) {
       ${l.filter((c) => c.echelle).map((c) => echelle(c, v[c.cle], existe)).join('')}
       ${l.some((c) => c.etats) ? `<div class="${existe && !v.appetit ? 'a-faire' : ''}"><p class="titre-choix"><span>Appétit</span></p><div class="choix appetit" data-groupe role="group" aria-label="Appétit"><input type="hidden" name="appetit" value="${v.appetit || ''}">${Object.entries(Q.APPETITS).map(([k, x]) => `<button type="button" class="puce ${v.appetit === k ? 'choisi' : ''}" data-choix="${k}" data-efface>${x.nom}</button>`).join('')}</div><p class="aide" data-aide-appetit aria-live="polite"></p></div>` : ''}
       ${faits.length ? `<div><p class="titre-choix">Ce qu'il y a eu</p><div class="choix">${faits.map((c) => `<label class="puce puce-case"><input type="checkbox" name="${c.cle}" ${v[c.cle] ? 'checked' : ''}>${c.nom}</label>`).join('')}</div></div>` : ''}
+      ${repsJournee(v)}
       ${l.some((c) => c.cle === 'texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Avec le recul, c'était comment ?">${esc(v.texte || '')}</textarea></label>` : ''}
       ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}
       ${pied(existe)}
@@ -108,6 +116,7 @@ export function fenetreJournee(iso = aujourdhui()) {
     ...Object.fromEntries(Q.CHAMPS.journee.filter((c) => c.echelle).map((c) => [c.cle, nombre(fd, c.cle)])),
     ...Object.fromEntries(Q.CHAMPS.journee.filter((c) => c.fait).map((c) => [c.cle, fd.has(c.cle)])),
     appetit: fd.get('appetit') || '',
+    etiquettes: fd.getAll('etiquette'),
     texte: String(fd.get('note-texte') || '').trim(),
   }));
   const aide = couche.querySelector('[data-aide-appetit]');
@@ -154,10 +163,33 @@ export const vueJournees = () => vueListe('journee', 'Journées', 'Le soir, avec
 export function vueCeQueJeNote() {
   flottant.innerHTML = '';
   const bloc = (quoi, titre) => `<h3 class="titre-section">${titre}</h3><div class="menu">${Q.CHAMPS[quoi].map((c) => `<label class="ligne-menu interrupteur"><span class="lm-texte"><strong>${c.nom}</strong>${c.quand ? `<small>${c.quand}</small>` : ''}</span><input type="checkbox" data-montrer="${quoi}.${c.cle}" ${Q.visible(quoi, c.cle) ? 'checked' : ''}><span class="lm-bascule"></span></label>`).join('')}</div>`;
+  const reps = Q.etiquettes().slice().sort((a, b) => !!a.archive - !!b.archive);
   app.innerHTML = `${entete('Réglages', 'Ce que je note')}
     ${bloc('nuit', 'Nuit')}${bloc('journee', 'Journée')}
+    <h3 class="titre-section">Repères d'état</h3>
+    <div class="menu">${reps.map((t) => `<button class="ligne-menu${t.archive ? ' en-pause' : ''}" data-repere-etat="${t.id}"><span class="emoji-repere">${esc(t.emoji)}</span><span class="lm-texte"><strong>${t.nom ? esc(t.nom) : '<em>sans nom</em>'}</strong><small>${t.archive ? 'Archivé · ' : ''}${Q.joursAvec(t.id)} jour${Q.joursAvec(t.id) > 1 ? 's' : ''} · ${t.montrerNom && t.nom ? 'nom visible' : 'emoji seul'} dans la vue d'ensemble</small></span></button>`).join('')}
+      <button class="ligne-menu" data-repere-etat="">${I.plus}<span class="lm-texte"><strong>Nouveau repère</strong><small>Un emoji, un nom si tu veux ; coché dans le bilan de la journée</small></span></button></div>
     <p class="aide centre">Masquer un élément ne supprime rien de ce qui est déjà noté.</p>`;
+  app.querySelectorAll('[data-repere-etat]').forEach((b) => { b.onclick = () => fenetreRepereEtat(Q.etiquette(b.dataset.repereEtat)); });
   window.scrollTo(0, 0);
+}
+
+function fenetreRepereEtat(t) {
+  const nouveau = !t;
+  t = t || { emoji: '', nom: '', montrerNom: false };
+  ouvrirFenetre(`<form class="form-repere-etat"><h2>${nouveau ? 'Nouveau repère' : 'Repère'}</h2>
+    <div class="deux"><label class="champ"><span>Emoji</span><input name="emoji" required maxlength="8" autocomplete="off" value="${esc(t.emoji)}" placeholder="🎧"></label>
+    <label class="champ"><span>Nom <small>facultatif</small></span><input name="nom" maxlength="40" autocomplete="off" value="${esc(t.nom || '')}"></label></div>
+    <label class="puce puce-case"><input type="checkbox" name="montrerNom" ${t.montrerNom ? 'checked' : ''}>Montrer le nom dans la vue d'ensemble</label>
+    <p class="aide">Sinon, seul l'emoji y apparaît. Dans le bilan de la journée, le nom est toujours là pour t'y retrouver.</p>
+    <button class="btn btn-principal btn-large">Enregistrer</button>
+    ${nouveau ? '' : `<div class="actions-sec"><button type="button" class="lien" data-archiver>${t.archive ? 'Remettre dans le bilan' : 'Archiver (l\'historique reste)'}</button></div>`}</form>`, (fd) => {
+    const emoji = String(fd.get('emoji') || '').trim();
+    if (!emoji) return toast('Choisis un emoji');
+    Object.assign(t, { emoji, nom: String(fd.get('nom') || '').trim(), montrerNom: fd.has('montrerNom') });
+    Q.enregistrerEtiquette(t); fermer(); vueCeQueJeNote(); toast(nouveau ? 'Repère créé' : 'Repère enregistré');
+  });
+  couche.querySelector('[data-archiver]')?.addEventListener('click', () => { t.archive = !t.archive; if (!t.archive) delete t.archive; Q.enregistrerEtiquette(t); fermer(); vueCeQueJeNote(); toast(t.archive ? 'Archivé' : 'Remis dans le bilan'); });
 }
 
 export function vueSemaineType() {

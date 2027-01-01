@@ -50,7 +50,7 @@ function points(l, vue, courbes) {
   return r;
 }
 
-const DATES = 18, NOM = 22, ECART = 12, HAUT_DOUBLE = 44, HAUT_SIMPLE = 34, HAUT_SEANCES = 22, HAUT_REPERE = 16, REPERE = '#8d7bb8';
+const DATES = 18, NOM = 22, ECART = 12, HAUT_DOUBLE = 44, HAUT_SIMPLE = 34, HAUT_SEANCES = 22, HAUT_REPERE = 16, REPERE = '#8d7bb8', REPERE_NUIT = '#3f5f96';
 const f1 = (x) => Math.round(x * 10) / 10;
 /** Le dessin entier, plus large que l'écran : on le fait défiler. ys : haut de chaque nom. */
 function frise(pts, courbes, vue, largeur, reps = []) {
@@ -101,11 +101,23 @@ function frise(pts, courbes, vue, largeur, reps = []) {
   reps.forEach((t, k) => {
     const a = bande(HAUT_REPERE);
     corps += `<line x1="0" x2="${W}" y1="${a + HAUT_REPERE}" y2="${a + HAUT_REPERE}" stroke="#eef1f3"/>`;
+    // Deux couleurs (v28) : journée et nuit. « Nuit et journée » : moitié gauche la nuit, moitié droite la journée.
+    const deux = Q.quandDe(t) === 'deux', cy = a + HAUT_REPERE / 2;
     pts.forEach((p, i) => {
-      const n = p.reps[k];
-      if (!n) return;
-      if (vue === 'jour') corps += `<circle cx="${X(i)}" cy="${a + HAUT_REPERE / 2}" r="4.2" fill="${REPERE}"/>`;
-      else { const t2 = f1(Math.max(3, (n / p.jours.length) * HAUT_REPERE)); corps += `<rect x="${f1(X(i) - 3.5)}" y="${f1(a + HAUT_REPERE - t2)}" width="7" height="${t2}" rx="2.5" fill="${REPERE}"/>`; }
+      const r = p.reps[k];
+      if (!r.n) return;
+      const x = X(i);
+      if (vue === 'jour') {
+        if (!deux) { corps += `<circle cx="${x}" cy="${cy}" r="4.2" fill="${r.nuit ? REPERE_NUIT : REPERE}"/>`; return; }
+        corps += `<circle cx="${x}" cy="${cy}" r="4.2" fill="none" stroke="#d9dee3" stroke-width="1"/>`;
+        if (r.nuit) corps += `<path d="M${x} ${f1(cy - 4.2)}A4.2 4.2 0 0 0 ${x} ${f1(cy + 4.2)}Z" fill="${REPERE_NUIT}"/>`;
+        if (r.jour) corps += `<path d="M${x} ${f1(cy - 4.2)}A4.2 4.2 0 0 1 ${x} ${f1(cy + 4.2)}Z" fill="${REPERE}"/>`;
+        return;
+      }
+      const h = (m) => f1(Math.max(3, (m / p.jours.length) * HAUT_REPERE));
+      if (!deux) { const t2 = h(r.n); corps += `<rect x="${f1(x - 3.5)}" y="${f1(a + HAUT_REPERE - t2)}" width="7" height="${t2}" rx="2.5" fill="${r.nuit && !r.jour ? REPERE_NUIT : REPERE}"/>`; return; }
+      if (r.nuit) { const t2 = h(r.nuit); corps += `<rect x="${f1(x - 4)}" y="${f1(a + HAUT_REPERE - t2)}" width="3.6" height="${t2}" rx="1.6" fill="${REPERE_NUIT}"/>`; }
+      if (r.jour) { const t2 = h(r.jour); corps += `<rect x="${f1(x + 0.4)}" y="${f1(a + HAUT_REPERE - t2)}" width="3.6" height="${t2}" rx="1.6" fill="${REPERE}"/>`; }
     });
   });
   // Séances : une perle par séance ; par semaine ou par mois, une barre selon leur nombre.
@@ -159,7 +171,7 @@ function lecture(j) {
   const titre = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const sommeil = Q.dureeNuit(j.nuit);
   const chiffres = [['nuit', j.nuit?.note, true], ['au lit', sommeil ? dureeSeance(sommeil * 60) : null], ['journée', j.journee?.note, true], ['forme', E.duJour(j, 'forme'), true], ['humeur', E.duJour(j, 'humeur'), true], ['stress', j.journee?.stress], ['colère', j.journee?.colere], ['appétit', Q.APPETITS[j.journee?.appetit]?.court]].filter(([, v]) => v != null);
-  const faits = [j.journee?.sortie && 'Sortie', j.journee?.cheat && 'Cheat meal', j.journee?.alcool && 'Alcool', ...(j.journee?.etiquettes || []).map((id) => Q.etiquette(id)).filter(Boolean).map((t) => esc(Q.texteEtiquette(t)))].filter(Boolean);
+  const faits = [j.journee?.sortie && 'Sortie', j.journee?.cheat && 'Cheat meal', j.journee?.alcool && 'Alcool', ...Q.etiquettes().map((t) => { const r = Q.repereLe(j, t.id); if (!r.nuit && !r.jour) return null; const quand = Q.quandDe(t) === 'deux' || (r.nuit && Q.quandDe(t) !== 'nuit') || (r.jour && Q.quandDe(t) === 'nuit') ? ` ${r.nuit && r.jour ? 'nuit et journée' : r.nuit ? 'la nuit' : 'dans la journée'}` : ''; return esc(Q.texteEtiquette(t, t.montrerNom)) + quand; })].filter(Boolean);
   const ligne = (action, id, couleur, nom, detail) => `<button class="jour-ligne" data-action="${action}" data-id="${id}"><i style="background:${couleur}"></i><strong>${esc(nom)}</strong><small>${detail}</small>${I.droite}</button>`;
   const suites = [
     ...j.seances.map((s) => ligne('recap', s.id, s.couleur || FAIT, s.nom, s.ressenti ? `ressenti ${s.ressenti}/10` : 'séance')),
@@ -246,8 +258,9 @@ export function vueEnsemble() {
   const $ = (q) => app.querySelector(q);
   const zone = $('[data-zone]'), trait = $('[data-trait]'), curseur = $('[data-curseur]'), bouton = curseur.firstElementChild, lu = $('[data-jour-lu]');
   // Repères d'état notés au moins une fois sur la période.
-  const reps = Q.etiquettes().filter((t) => l.some((j) => j.journee?.etiquettes?.includes(t.id)));
-  pts.forEach((p) => { p.reps = reps.map((t) => p.jours.filter((j) => j.journee?.etiquettes?.includes(t.id)).length); });
+  const reps = Q.etiquettes().filter((t) => l.some((j) => { const r = Q.repereLe(j, t.id); return r.nuit || r.jour; }));
+  // Pour chaque point : jours avec le repère (n), dont la nuit, dont la journée.
+  pts.forEach((p) => { p.reps = reps.map((t) => { const r = p.jours.map((j) => Q.repereLe(j, t.id)); return { n: r.filter((x) => x.nuit || x.jour).length, nuit: r.filter((x) => x.nuit).length, jour: r.filter((x) => x.jour).length }; }); });
   const large = zone.clientWidth, f = frise(pts, courbes, e.vue, large, reps);
   zone.innerHTML = f.svg;
   $('[data-noms]').innerHTML = [...courbes.map((c) => c.nom), ...reps.map((t) => esc(Q.texteEtiquette(t, t.montrerNom))), 'Séances'].map((n, k) => `<div class="ens-nom" style="top:${f.ys[k]}px"><strong>${n}</strong><span></span></div>`).join('');
@@ -260,7 +273,11 @@ export function vueEnsemble() {
     const p = pts[i];
     $('[data-vers-jour]').textContent = titrePoint(p, e.vue);
     courbes.forEach((c, k) => { valeurs[k].innerHTML = valeur(p, c, k, e.vue); });
-    reps.forEach((t, k) => { const n = p.reps[k]; valeurs[courbes.length + k].innerHTML = e.vue === 'jour' ? (n ? 'oui' : '–') : n ? `${n} j<em>/${p.jours.length}</em>` : '–'; });
+    reps.forEach((t, k) => {
+      const r = p.reps[k], deux = Q.quandDe(t) === 'deux';
+      valeurs[courbes.length + k].innerHTML = !r.n ? '–' : e.vue === 'jour' ? (deux ? (r.nuit && r.jour ? 'nuit et journée' : r.nuit ? 'la nuit' : 'dans la journée') : 'oui')
+        : `${deux ? `<small>${pluriel(r.nuit, 'nuit')}, ${pluriel(r.jour, 'journée')}</small>` : ''}${r.n} j<em>/${p.jours.length}</em>`;
+    });
     valeurs.at(-1).innerHTML = e.vue === 'jour' ? p.jours[0].seances.map((s) => esc(s.nom)).concat(p.jours[0].libres.map((s) => esc(s.nom))).join(' · ') || '–' : p.seances.length || '–';
     $('[data-pas="-1"]').disabled = !i; $('[data-pas="1"]').disabled = i === pts.length - 1;
     curseur.setAttribute('aria-valuenow', i + 1); curseur.setAttribute('aria-valuetext', titrePoint(p, e.vue));

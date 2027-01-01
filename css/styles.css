@@ -1463,3 +1463,18 @@ button.conseils::after { content: ''; position: absolute; inset: -10px -8px; }
 .ligne-menu.en-pause .lm-texte, .ligne-menu.en-pause .emoji-repere { opacity: .55; }
 .form-repere-etat { display: flex; flex-direction: column; gap: 12px; }
 .form-repere-etat .puce-case { justify-content: start; padding: 0 14px; }
+
+/* Repères : où les noter, et leurs couleurs (v28) */
+.choix-quand { display: flex; flex-direction: column; gap: 8px; }
+.quand-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: #f4f6f8; }
+.quand-option input { margin-top: 3px; accent-color: var(--accent); }
+.quand-option span { display: flex; flex-direction: column; gap: 2px; }
+.quand-option strong { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.quand-option small { font-size: 12.5px; color: var(--texte-2); line-height: 1.45; }
+.quand-option:has(input:checked) { background: color-mix(in srgb, var(--accent) 10%, #fff); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.q-jour, .q-nuit, .q-deux { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; }
+.q-jour { background: #8d7bb8; }
+.q-nuit { background: #3f5f96; }
+.q-deux { background: linear-gradient(90deg, #3f5f96 50%, #8d7bb8 50%); }
+.legende-quand { white-space: nowrap; margin-right: 6px; }
+.legende-quand i { margin-right: 4px; }

@@ -74,11 +74,13 @@ export function fenetreNuit(iso = aujourdhui()) {
       ${a('reveils') ? `<div class="${existe && v.reveils == null ? 'a-faire' : ''}"><p class="titre-choix"><span>Réveils</span></p><div class="choix reveils" data-groupe><input type="hidden" name="reveils" value="${v.reveils ?? ''}">${Q.REVEILS.map((x, i) => `<button type="button" class="puce ${v.reveils === i ? 'choisi' : ''}" data-choix="${i}" data-efface>${x}</button>`).join('')}</div></div>` : ''}
       ${ech(false)}
       ${reveil ? `<h3 class="titre-section">Au réveil</h3>${reveil}` : ''}
+      ${repsBilan(v, 'nuit')}
       ${a('texte') ? `<label class="champ"><span>Note <small>facultatif</small></span><textarea name="note-texte" rows="3" autocapitalize="sentences" placeholder="Rêves, réveils, ce qui a joué…">${esc(v.texte || '')}</textarea></label>` : ''}
       ${l.length ? '' : '<p class="aide">Tout est masqué. Réglages, « Ce que je note ».</p>'}
       ${pied(existe)}
     </form>`, (fd) => finir('nuit', iso, 'Nuit', {
     couche: fd.get('couche'), leve: fd.get('leve'), reveils: nombre(fd, 'reveils'), note: nombre(fd, 'note'), forme: nombre(fd, 'forme'), humeur: nombre(fd, 'humeur'),
+    etiquettes: fd.getAll('etiquette'),
     texte: String(fd.get('note-texte') || '').trim(),
   }));
   const f = couche.querySelector('form');
@@ -90,12 +92,18 @@ export function fenetreNuit(iso = aujourdhui()) {
   brancherEffacer('nuit', iso, 'Nuit');
 }
 
-/** Les repères d'état de la journée : les actifs, et un archivé s'il est coché ce jour-là. */
-function repsJournee(v) {
-  const l = Q.etiquettes().filter((t) => !t.archive || v.etiquettes?.includes(t.id));
+/**
+ * Les repères d'état d'un bilan : ceux qui se cochent là (nuit ou journée), actifs ;
+ * et tout repère déjà coché ce jour-là dans ce bilan, même archivé ou réglé ailleurs depuis.
+ * Le nom n'apparaît que si « montrer le nom » est coché (v28).
+ */
+function repsBilan(v, ou) {
+  const ici = (t) => (ou === 'nuit' ? ['nuit', 'deux'] : ['jour', 'deux']).includes(Q.quandDe(t));
+  const l = Q.etiquettes().filter((t) => (ici(t) && !t.archive) || v.etiquettes?.includes(t.id));
   if (!l.length) return '';
-  return `<div><p class="titre-choix">Repères</p><div class="choix reperes-etat">${l.map((t) => `<label class="puce puce-case"><input type="checkbox" name="etiquette" value="${t.id}" ${v.etiquettes?.includes(t.id) ? 'checked' : ''}>${esc(Q.texteEtiquette(t))}</label>`).join('')}</div></div>`;
+  return `<div><p class="titre-choix">Repères</p><div class="choix reperes-etat">${l.map((t) => `<label class="puce puce-case"><input type="checkbox" name="etiquette" value="${t.id}" ${v.etiquettes?.includes(t.id) ? 'checked' : ''}>${esc(Q.texteEtiquette(t, t.montrerNom))}</label>`).join('')}</div></div>`;
 }
+const repsJournee = (v) => repsBilan(v, 'jour');
 
 export function fenetreJournee(iso = aujourdhui()) {
   const existe = Q.lire('journee', iso);
@@ -167,12 +175,15 @@ export function vueCeQueJeNote() {
   app.innerHTML = `${entete('Réglages', 'Ce que je note')}
     ${bloc('nuit', 'Nuit')}${bloc('journee', 'Journée')}
     <h3 class="titre-section">Repères d'état</h3>
-    <div class="menu">${reps.map((t) => `<button class="ligne-menu${t.archive ? ' en-pause' : ''}" data-repere-etat="${t.id}"><span class="emoji-repere">${esc(t.emoji)}</span><span class="lm-texte"><strong>${t.nom ? esc(t.nom) : '<em>sans nom</em>'}</strong><small>${t.archive ? 'Archivé · ' : ''}${Q.joursAvec(t.id)} jour${Q.joursAvec(t.id) > 1 ? 's' : ''} · ${t.montrerNom && t.nom ? 'nom visible' : 'emoji seul'} dans la vue d'ensemble</small></span></button>`).join('')}
+    <div class="menu">${reps.map((t) => `<button class="ligne-menu${t.archive ? ' en-pause' : ''}" data-repere-etat="${t.id}"><span class="emoji-repere">${esc(t.emoji)}</span><span class="lm-texte"><strong>${t.nom ? esc(t.nom) : '<em>sans nom</em>'}</strong><small>${t.archive ? 'Archivé · ' : ''}${Q.QUAND[Q.quandDe(t)].nom} · ${Q.joursAvec(t.id)} jour${Q.joursAvec(t.id) > 1 ? 's' : ''} · ${t.montrerNom && t.nom ? 'nom visible' : 'emoji seul'}</small></span></button>`).join('')}
       <button class="ligne-menu" data-repere-etat="">${I.plus}<span class="lm-texte"><strong>Nouveau repère</strong><small>Un emoji, un nom si tu veux ; coché dans le bilan de la journée</small></span></button></div>
     <p class="aide centre">Masquer un élément ne supprime rien de ce qui est déjà noté.</p>`;
   app.querySelectorAll('[data-repere-etat]').forEach((b) => { b.onclick = () => fenetreRepereEtat(Q.etiquette(b.dataset.repereEtat)); });
   window.scrollTo(0, 0);
 }
+
+/** Petite perle d'exemple, aux couleurs de la vue d'ensemble. */
+const pastilleQuand = (k) => `<i class="q-${k}" aria-hidden="true"></i>`;
 
 function fenetreRepereEtat(t) {
   const nouveau = !t;
@@ -180,13 +191,16 @@ function fenetreRepereEtat(t) {
   ouvrirFenetre(`<form class="form-repere-etat"><h2>${nouveau ? 'Nouveau repère' : 'Repère'}</h2>
     <div class="deux"><label class="champ"><span>Emoji</span><input name="emoji" required maxlength="8" autocomplete="off" value="${esc(t.emoji)}" placeholder="🎧"></label>
     <label class="champ"><span>Nom <small>facultatif</small></span><input name="nom" maxlength="40" autocomplete="off" value="${esc(t.nom || '')}"></label></div>
-    <label class="puce puce-case"><input type="checkbox" name="montrerNom" ${t.montrerNom ? 'checked' : ''}>Montrer le nom dans la vue d'ensemble</label>
-    <p class="aide">Sinon, seul l'emoji y apparaît. Dans le bilan de la journée, le nom est toujours là pour t'y retrouver.</p>
+    <label class="puce puce-case"><input type="checkbox" name="montrerNom" ${t.montrerNom ? 'checked' : ''}>Montrer le nom</label>
+    <p class="aide">Partout : pastilles des bilans, vue d'ensemble, lecture d'un jour. Sinon, l'emoji seul.</p>
+    <div><p class="titre-choix">Où le noter</p>
+      <div class="choix-quand">${Object.entries(Q.QUAND).map(([k, x]) => `<label class="quand-option"><input type="radio" name="quand" value="${k}" ${Q.quandDe(t) === k ? 'checked' : ''}><span><strong>${x.nom} ${pastilleQuand(k)}</strong><small>${x.aide}</small></span></label>`).join('')}</div>
+      <p class="aide">Dans la vue d'ensemble : <span class="legende-quand"><i class="q-jour"></i>journée</span> <span class="legende-quand"><i class="q-nuit"></i>nuit</span> <span class="legende-quand"><i class="q-deux"></i>nuit et journée</span>. Changer ce réglage plus tard ne déplace rien de ce qui est déjà coché.</p></div>
     <button class="btn btn-principal btn-large">Enregistrer</button>
     ${nouveau ? '' : `<div class="actions-sec"><button type="button" class="lien" data-archiver>${t.archive ? 'Remettre dans le bilan' : 'Archiver (l\'historique reste)'}</button></div>`}</form>`, (fd) => {
     const emoji = String(fd.get('emoji') || '').trim();
     if (!emoji) return toast('Choisis un emoji');
-    Object.assign(t, { emoji, nom: String(fd.get('nom') || '').trim(), montrerNom: fd.has('montrerNom') });
+    Object.assign(t, { emoji, nom: String(fd.get('nom') || '').trim(), montrerNom: fd.has('montrerNom'), quand: fd.get('quand') || 'jour' });
     Q.enregistrerEtiquette(t); fermer(); vueCeQueJeNote(); toast(nouveau ? 'Repère créé' : 'Repère enregistré');
   });
   couche.querySelector('[data-archiver]')?.addEventListener('click', () => { t.archive = !t.archive; if (!t.archive) delete t.archive; Q.enregistrerEtiquette(t); fermer(); vueCeQueJeNote(); toast(t.archive ? 'Archivé' : 'Remis dans le bilan'); });

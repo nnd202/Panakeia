@@ -111,8 +111,17 @@ export function enregistrerEtiquette(t) {
   enregistrer();
   return t;
 }
-/** Nombre de jours où ce repère a été noté. */
-export const joursAvec = (id) => Object.values(quotidien().jours).filter((j) => j.journee?.etiquettes?.includes(id)).length;
+/** Où le repère se coche (v28) : 'jour' = jour entier, dans la Journée (par défaut) ; 'nuit' ; 'deux' = nuit et journée séparées. */
+export const QUAND = {
+  jour: { nom: 'Jour entier', aide: 'Une pastille dans le bilan de la journée. La cocher veut dire « c\'est arrivé ce jour-là », de 0 h à 23 h 59, comme sur un calendrier : à 23 h 30, c\'est ce jour-là ; à 1 h du matin, le lendemain.' },
+  nuit: { nom: 'Nuit', aide: 'Une pastille dans le bilan de la nuit. Toute la nuit compte pour le jour du réveil, comme tes heures de sommeil : la nuit du 31 au 1er va au 1er, même si c\'est arrivé à 23 h 30.' },
+  deux: { nom: 'Nuit et journée, séparées', aide: 'Une pastille dans chaque bilan, pour savoir quand c\'est arrivé. La nuit compte pour le jour du réveil.' },
+};
+export const quandDe = (t) => t.quand || 'jour';
+/** Noté la nuit, dans la journée, pour ce jour. */
+export const repereLe = (j, id) => ({ nuit: !!j?.nuit?.etiquettes?.includes(id), jour: !!j?.journee?.etiquettes?.includes(id) });
+/** Nombre de jours où ce repère a été noté, la nuit ou le jour. */
+export const joursAvec = (id) => Object.values(quotidien().jours).filter((j) => { const r = repereLe(j, id); return r.nuit || r.jour; }).length;
 
 // --- Ce que je note ---
 export const visible = (quoi, cle) => !quotidien().masques.includes(`${quoi}.${cle}`);
